@@ -1,0 +1,439 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { INITIAL_DEPARTMENTS } from '../data/departments';
+import {
+  DEMO_USERS,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_COMPLAINTS,
+  INITIAL_EMERGENCY_INCIDENTS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_SUGGESTIONS,
+} from '../data/seedData';
+import { TRANSLATIONS } from '../data/i18n';
+import { fetchBackendHealth } from '../services/api';
+
+const STORAGE_KEY = 'civic_ai_state_v1';
+
+const AppContext = createContext(null);
+
+function loadPersisted() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function AppProvider({ children }) {
+  const persisted = loadPersisted();
+
+  const [language, setLanguage] = useState(persisted?.language || 'en');
+  const [currentUser, setCurrentUser] = useState(persisted?.currentUser || null);
+  const [departments, setDepartments] = useState(persisted?.departments || INITIAL_DEPARTMENTS);
+  const [complaints, setComplaints] = useState(persisted?.complaints || INITIAL_COMPLAINTS);
+  const [emergencyIncidents, setEmergencyIncidents] = useState(persisted?.emergencyIncidents || INITIAL_EMERGENCY_INCIDENTS);
+  const [suggestions, setSuggestions] = useState(persisted?.suggestions || INITIAL_SUGGESTIONS);
+  const [notifications, setNotifications] = useState(persisted?.notifications || INITIAL_NOTIFICATIONS);
+  const [auditLogs, setAuditLogs] = useState(persisted?.auditLogs || INITIAL_AUDIT_LOGS);
+  const [toast, setToast] = useState(null);
+  const [backendOnline, setBackendOnline] = useState(false);
+
+  const t = TRANSLATIONS[language] || TRANSLATIONS.en;
+
+  useEffect(() => {
+    fetchBackendHealth().then((health) => {
+      setBackendOnline(Boolean(health?.status === 'ok'));
+    });
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          language,
+          currentUser,
+          departments,
+          complaints,
+          emergencyIncidents,
+          suggestions,
+          notifications,
+          auditLogs,
+        })
+      );
+    } catch {
+      // Ignore quota errors from large base64 photos in demo mode
+    }
+  }, [language, currentUser, departments, complaints, emergencyIncidents, suggestions, notifications, auditLogs]);
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type, id: Date.now() });
+    setTimeout(() => {
+      setToast((prev) => (prev && Date.now() - prev.id >= 3200 ? null : prev));
+    }, 3400);
+  }, []);
+
+  const addAudit = useCallback((action, entity, details, actorOverride) => {
+    const actor = actorOverride || (currentUser ? `${currentUser.name} (${currentUser.role})` : 'System');
+    setAuditLogs((prev) => [
+      { id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, action, actor, entity, details, time: new Date().toISOString() },
+      ...prev,
+    ]);
+  }, [currentUser]);
+
+  const addNotification = useCallback((title, message, forRole = 'all') => {
+    setNotifications((prev) => [
+      { id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title, message, time: new Date().toISOString(), read: false, forRole },
+      ...prev,
+    ]);
+  }, []);
+
+  const loginAsDemo = useCallback((role, departmentId = 'maud') => {
+    if (role === 'officer') {
+      const dept = departments.find((d) => d.id === departmentId) || departments[1];
+      const off = dept.officers[0];
+      setCurrentUser({
+        id: off.id,
+        name: off.name,
+        email: `${dept.code}.officer@civic.ai`,
+        role: 'officer',
+        departmentId: dept.id,
+        designation: off.designation,
+      });
+      showToast(`Signed in as ${dept.shortName} Officer`);
+    } else {
+      const user = DEMO_USERS[role] || DEMO_USERS.citizen;
+      setCurrentUser(user);
+      showToast(`Signed in as ${user.name}`);
+    }
+  }, [departments, showToast]);
+
+  const registerCitizen = useCallback(({ name, email, phone, district }) => {
+    const newUser = {
+      id: `cit-${Date.now()}`,
+      name,
+      email,
+      phone,
+      district,
+      role: 'citizen',
+    };
+    setCurrentUser(newUser);
+    addAudit('CITIZEN_REGISTERED', email, `Registered from ${district}`, `${name} (citizen)`);
+    showToast('Citizen account created (demo session).');
+    return newUser;
+  }, [addAudit, showToast]);
+
+  const logout = useCallback(() => {
+    setCurrentUser(null);
+    showToast('Signed out', 'info');
+  }, [showToast]);
+
+  const submitComplaint = useCallback((payload, aiPackage) => {
+    const nextNum = 10001 + complaints.length;
+    const trackingId = `CIV-2026-${nextNum}`;
+    const deptId = aiPackage.routing.assigned_department_code;
+    const dept = departments.find((d) => d.id === deptId) || departments[0];
+    const officerId = dept.officers?.[0]?.id || null;
+    const now = new Date().toISOString();
+
+    const newComplaint = {
+      id: `cmp-${Date.now()}`,
+      trackingId,
+      citizenId: currentUser?.id || 'cit-101',
+      citizenName: currentUser?.name?.replace(/\s*\(Demo.*\)/, '') || payload.citizenName || 'Citizen User',
+      title: payload.title || aiPackage.ai.summary,
+      description: payload.description,
+      languageDetected: aiPackage.ai.language_detected,
+      jurisdiction: payload.jurisdiction,
+      district: payload.district,
+      locationText: payload.locationText,
+      lat: payload.lat,
+      lng: payload.lng,
+      category: aiPackage.ai.category,
+      subcategory: aiPackage.ai.subcategory,
+      suggestedDepartmentId: aiPackage.ai.department_code,
+      assignedDepartmentId: deptId,
+      assignedOfficerId: officerId,
+      secondaryDepartmentIds: aiPackage.routing.secondary_departments || [],
+      priority: aiPackage.ai.priority,
+      isEmergency: aiPackage.ai.is_emergency,
+      emergencyType: aiPackage.ai.emergency_type,
+      aiConfidence: aiPackage.ai.confidence,
+      aiSummary: aiPackage.ai.summary,
+      needsManualReview: aiPackage.ai.needs_manual_review,
+      status: 'Assigned',
+      submittedAt: now,
+      slaDeadline: aiPackage.routing.sla_deadline,
+      resolutionRemarks: '',
+      citizenEvidence: payload.evidence || [],
+      completionPhotos: [],
+      feedback: null,
+      history: [
+        { status: 'Submitted', actor: currentUser?.name || 'Citizen', time: now, remarks: 'Submitted via CIVIC AI Citizen Portal.' },
+        {
+          status: 'Assigned',
+          actor: 'CIVIC AI Routing Engine',
+          time: now,
+          remarks: `Assigned to ${dept.shortName} (${Math.round(aiPackage.ai.confidence * 100)}% confidence). ${aiPackage.routing.routing_reason}`,
+        },
+      ],
+    };
+
+    setComplaints((prev) => [newComplaint, ...prev]);
+    addAudit('COMPLAINT_CREATED', trackingId, `Routed to ${dept.shortName} (${newComplaint.priority} priority)`);
+    addNotification(
+      `${trackingId} Routed to ${dept.shortName}`,
+      `Your complaint "${newComplaint.title}" has been assigned with ${Math.round(aiPackage.ai.confidence * 100)}% AI confidence.`,
+      'citizen'
+    );
+
+    if (newComplaint.isEmergency) {
+      const incident = {
+        id: `emg-${Date.now()}`,
+        complaintId: newComplaint.id,
+        trackingId,
+        incidentType: newComplaint.emergencyType || 'Infrastructure Hazard',
+        severity: 'Critical',
+        title: newComplaint.title,
+        district: newComplaint.district,
+        locationText: newComplaint.locationText,
+        lat: newComplaint.lat,
+        lng: newComplaint.lng,
+        humanVerified: false,
+        coordinatingDepartments: [deptId, ...(newComplaint.secondaryDepartmentIds || [])],
+        acknowledgedDepartments: [],
+        responseStatus: 'Verifying',
+        createdAt: now,
+      };
+      setEmergencyIncidents((prev) => [incident, ...prev]);
+      addNotification(`CRITICAL EMERGENCY: ${trackingId}`, `${incident.incidentType} flagged in ${incident.district}. Human verification required.`, 'emergency_coordinator');
+      addAudit('EMERGENCY_FLAGGED', trackingId, `Incident type: ${incident.incidentType}`);
+    }
+
+    showToast(`Complaint ${trackingId} submitted & routed to ${dept.shortName}!`);
+    return newComplaint;
+  }, [complaints.length, departments, currentUser, addAudit, addNotification, showToast]);
+
+  const updateComplaintStatus = useCallback((complaintId, newStatus, remarks = '', completionPhoto = null) => {
+    setComplaints((prev) =>
+      prev.map((c) => {
+        if (c.id !== complaintId && c.trackingId !== complaintId) return c;
+        const entry = {
+          status: newStatus,
+          actor: currentUser ? `${currentUser.name}` : 'Department Officer',
+          time: new Date().toISOString(),
+          remarks: remarks || `Status updated to ${newStatus}.`,
+        };
+        const updatedPhotos = completionPhoto ? [...(c.completionPhotos || []), completionPhoto] : c.completionPhotos || [];
+        addAudit('STATUS_UPDATED', c.trackingId, `${c.status} -> ${newStatus}. ${remarks}`);
+        addNotification(
+          `${c.trackingId}: ${newStatus}`,
+          remarks || `Status changed to ${newStatus} by department officer.`,
+          'citizen'
+        );
+        return {
+          ...c,
+          status: newStatus,
+          resolutionRemarks: remarks || c.resolutionRemarks,
+          completionPhotos: updatedPhotos,
+          history: [...c.history, entry],
+        };
+      })
+    );
+    showToast(`Status updated to ${newStatus}`);
+  }, [currentUser, addAudit, addNotification, showToast]);
+
+  const submitFeedback = useCallback((complaintId, rating, comments, reopen = false) => {
+    setComplaints((prev) =>
+      prev.map((c) => {
+        if (c.id !== complaintId) return c;
+        const newStatus = reopen ? 'Reopened' : 'Resolved';
+        addAudit(reopen ? 'COMPLAINT_REOPENED' : 'RESOLUTION_VERIFIED', c.trackingId, `Citizen rating ${rating}/5. ${comments}`);
+        addNotification(
+          reopen ? `${c.trackingId} Reopened by Citizen` : `${c.trackingId} Verified by Citizen`,
+          `Rating: ${rating}/5. ${comments || 'Thank you for verifying.'}`,
+          'all'
+        );
+        return {
+          ...c,
+          status: newStatus,
+          feedback: { rating, comments, verified: !reopen, at: new Date().toISOString() },
+          history: [
+            ...c.history,
+            {
+              status: newStatus,
+              actor: currentUser?.name || 'Citizen',
+              time: new Date().toISOString(),
+              remarks: reopen ? `Reopened by citizen (${rating}/5): ${comments}` : `Verified resolution (${rating}/5): ${comments}`,
+            },
+          ],
+        };
+      })
+    );
+    showToast(reopen ? 'Complaint reopened for officer review.' : 'Resolution verified! Thank you.');
+  }, [currentUser, addAudit, addNotification, showToast]);
+
+  const reassignComplaint = useCallback((complaintId, newDeptId, reason = 'Manual admin reassignment') => {
+    const dept = departments.find((d) => d.id === newDeptId);
+    if (!dept) return;
+    setComplaints((prev) =>
+      prev.map((c) => {
+        if (c.id !== complaintId) return c;
+        addAudit('COMPLAINT_REASSIGNED', c.trackingId, `Reassigned to ${dept.shortName}: ${reason}`);
+        addNotification(`${c.trackingId} Reassigned`, `Now assigned to ${dept.name}. Reason: ${reason}`, 'all');
+        return {
+          ...c,
+          assignedDepartmentId: dept.id,
+          assignedOfficerId: dept.officers?.[0]?.id || null,
+          history: [
+            ...c.history,
+            {
+              status: c.status,
+              actor: currentUser?.name || 'Super Admin',
+              time: new Date().toISOString(),
+              remarks: `Reassigned to ${dept.shortName}. ${reason}`,
+            },
+          ],
+        };
+      })
+    );
+    showToast(`Complaint reassigned to ${dept.shortName}`);
+  }, [departments, currentUser, addAudit, addNotification, showToast]);
+
+  const updateDepartmentSla = useCallback((deptId, newSlaHours) => {
+    setDepartments((prev) => prev.map((d) => (d.id === deptId ? { ...d, slaHours: Number(newSlaHours) } : d)));
+    addAudit('SLA_UPDATED', deptId, `Updated default SLA to ${newSlaHours} hours`);
+    showToast(`Updated SLA to ${newSlaHours} hrs`);
+  }, [addAudit, showToast]);
+
+  const addDepartmentCategory = useCallback((deptId, categoryName) => {
+    const trimmed = categoryName.trim();
+    if (!trimmed) return;
+    setDepartments((prev) =>
+      prev.map((d) => (d.id === deptId && !d.categories.includes(trimmed) ? { ...d, categories: [...d.categories, trimmed] } : d))
+    );
+    addAudit('CATEGORY_ADDED', deptId, `Added category "${trimmed}"`);
+    showToast(`Added category "${trimmed}"`);
+  }, [addAudit, showToast]);
+
+  const runEscalationSweep = useCallback(() => {
+    let escalatedCount = 0;
+    const now = Date.now();
+    setComplaints((prev) =>
+      prev.map((c) => {
+        if (['Resolved', 'Closed', 'Escalated'].includes(c.status)) return c;
+        if (new Date(c.slaDeadline).getTime() < now) {
+          escalatedCount += 1;
+          addAudit('AUTO_ESCALATION', c.trackingId, 'Escalated to department supervisor due to SLA breach.');
+          return {
+            ...c,
+            status: 'Escalated',
+            history: [
+              ...c.history,
+              { status: 'Escalated', actor: 'Auto-SLA Monitor', time: new Date().toISOString(), remarks: 'SLA deadline exceeded. Escalated to supervisor.' },
+            ],
+          };
+        }
+        return c;
+      })
+    );
+    showToast(escalatedCount > 0 ? `${escalatedCount} overdue complaint(s) escalated.` : 'No new SLA breaches found.', escalatedCount > 0 ? 'warning' : 'info');
+  }, [addAudit, showToast]);
+
+  const addSuggestion = useCallback((payload) => {
+    const item = {
+      id: `sug-${Date.now()}`,
+      ...payload,
+      author: currentUser?.name || 'Citizen',
+      status: 'Received',
+      createdAt: new Date().toISOString(),
+    };
+    setSuggestions((prev) => [item, ...prev]);
+    addAudit('SUGGESTION_SUBMITTED', item.id, payload.title);
+    showToast('Suggestion submitted. Thank you for helping improve services.');
+  }, [currentUser, addAudit, showToast]);
+
+  const markNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const updateEmergencyIncident = useCallback((incidentId, patch) => {
+    setEmergencyIncidents((prev) =>
+      prev.map((inc) => {
+        if (inc.id !== incidentId) return inc;
+        addAudit('EMERGENCY_UPDATED', inc.trackingId, JSON.stringify(patch));
+        return { ...inc, ...patch };
+      })
+    );
+    showToast('Emergency coordination status updated.');
+  }, [addAudit, showToast]);
+
+  const acknowledgeEmergencyDept = useCallback((incidentId, deptCode) => {
+    setEmergencyIncidents((prev) =>
+      prev.map((inc) => {
+        if (inc.id !== incidentId) return inc;
+        const ack = inc.acknowledgedDepartments.includes(deptCode)
+          ? inc.acknowledgedDepartments
+          : [...inc.acknowledgedDepartments, deptCode];
+        addAudit('EMERGENCY_DEPT_ACK', inc.trackingId, `${deptCode} acknowledged coordination alert.`);
+        return { ...inc, acknowledgedDepartments: ack };
+      })
+    );
+    showToast('Department acknowledgement recorded.');
+  }, [addAudit, showToast]);
+
+  const resetDemoData = useCallback(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    setDepartments(INITIAL_DEPARTMENTS);
+    setComplaints(INITIAL_COMPLAINTS);
+    setEmergencyIncidents(INITIAL_EMERGENCY_INCIDENTS);
+    setSuggestions(INITIAL_SUGGESTIONS);
+    setNotifications(INITIAL_NOTIFICATIONS);
+    setAuditLogs(INITIAL_AUDIT_LOGS);
+    showToast('Demo dataset reset to defaults.', 'info');
+  }, [showToast]);
+
+  return (
+    <AppContext.Provider
+      value={{
+        language,
+        setLanguage,
+        t,
+        currentUser,
+        loginAsDemo,
+        registerCitizen,
+        logout,
+        departments,
+        complaints,
+        emergencyIncidents,
+        suggestions,
+        notifications,
+        auditLogs,
+        backendOnline,
+        toast,
+        showToast,
+        submitComplaint,
+        updateComplaintStatus,
+        submitFeedback,
+        reassignComplaint,
+        updateDepartmentSla,
+        addDepartmentCategory,
+        runEscalationSweep,
+        addSuggestion,
+        markNotificationsRead,
+        updateEmergencyIncident,
+        acknowledgeEmergencyDept,
+        resetDemoData,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
