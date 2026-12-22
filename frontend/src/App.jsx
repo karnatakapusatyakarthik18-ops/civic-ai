@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { Toast } from './components/Toast';
 import { LandingPage } from './pages/LandingPage';
@@ -29,7 +29,7 @@ function ProtectedAdminRoute() {
 export default function App() {
   return (
     <AppProvider>
-      <BrowserRouter>
+      <HashRouter>
         <Routes>
           <Route path="/" element={<RootEntry />} />
           <Route path="/home" element={<LandingPage />} />
@@ -45,7 +45,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <Toast />
-      </BrowserRouter>
+      </HashRouter>
     </AppProvider>
   );
 }
