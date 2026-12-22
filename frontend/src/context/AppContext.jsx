@@ -169,6 +169,7 @@ export function AppProvider({ children }) {
       slaDeadline: aiPackage.routing.sla_deadline,
       resolutionRemarks: '',
       citizenEvidence: payload.evidence || [],
+      citizenEvidenceHashes: payload.evidenceHashes || [],
       completionPhotos: [],
       feedback: null,
       history: [

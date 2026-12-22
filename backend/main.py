@@ -5,6 +5,7 @@ escalation/redirection to higher authorities, model metrics, and audit logs.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import uuid
 from datetime import datetime, timezone
@@ -231,6 +232,62 @@ def run_escalation_sweep():
                 },
             )
     return {"escalated_count": len(escalated), "escalations": escalated}
+
+
+SEEN_IMAGE_HASHES: set[str] = set()
+SUSPICIOUS_TERMS = (
+    "screenshot", "whatsapp", "stock", "shutterstock", "getty", "unsplash",
+    "midjourney", "dalle", "chatgpt", "gemini", "edited", "photoshop", "fake", "sample", "download",
+)
+
+
+def _has_jpeg_exif(contents: bytes) -> bool:
+    return len(contents) > 10 and contents[:2] == b"\xff\xd8" and b"Exif\x00\x00" in contents[:65536]
+
+
+@app.post("/api/uploads/verify-image")
+async def verify_image(file: UploadFile = File(...)):
+    allowed = {"image/jpeg", "image/png", "image/webp"}
+    if file.content_type not in allowed:
+        raise HTTPException(status_code=400, detail="Only JPEG, PNG, and WebP images are permitted.")
+    contents = await file.read()
+    max_bytes = 5 * 1024 * 1024
+    if len(contents) > max_bytes:
+        raise HTTPException(status_code=400, detail="File exceeds 5 MB limit.")
+
+    img_hash = hashlib.sha256(contents).hexdigest()
+    lower_name = (file.filename or "").lower()
+    score = 92
+    flags: list[str] = []
+
+    if img_hash in SEEN_IMAGE_HASHES:
+        score -= 60
+        flags.append("Duplicate image hash detected (previously submitted evidence).")
+    else:
+        SEEN_IMAGE_HASHES.add(img_hash)
+
+    matched = [term for term in SUSPICIOUS_TERMS if term in lower_name]
+    if matched:
+        score -= 28
+        flags.append(f"Suspicious filename indicator: '{matched[0]}'.")
+
+    has_exif = _has_jpeg_exif(contents) if file.content_type == "image/jpeg" else False
+    if file.content_type == "image/jpeg" and not has_exif:
+        score -= 14
+        flags.append("No JPEG EXIF camera metadata found.")
+
+    final_score = max(5, min(99, score))
+    verdict = "likely_authentic" if final_score >= 75 else "needs_review" if final_score >= 48 else "suspicious"
+    return {
+        "file_name": file.filename,
+        "sha256": img_hash,
+        "size_bytes": len(contents),
+        "has_exif": has_exif,
+        "authenticity_score": final_score,
+        "verdict": verdict,
+        "flags": flags,
+        "note": "Heuristic screening to assist human reviewers; not a definitive forgery proof.",
+    }
 
 
 @app.post("/api/uploads/validate")

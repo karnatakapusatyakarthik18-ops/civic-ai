@@ -6,11 +6,12 @@ import { AppShell } from '../components/Layout';
 import { StatusBadge, PriorityBadge, SlaPill, EscalationBadge } from '../components/StatusBadge';
 import { MapView } from '../components/MapView';
 import { getOfficerById } from '../data/departments';
+import { getDeptName, getDeptShortName } from '../data/i18n';
 
 export function TrackPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { complaints, departments } = useApp();
+  const { t, language, complaints, departments } = useApp();
   const [query, setQuery] = useState(id || '');
 
   const found = id
@@ -32,8 +33,8 @@ export function TrackPage() {
         <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div>
-              <h1 className="text-2xl font-bold text-[#0B1F3A]">Track Grievance Status</h1>
-              <p className="text-sm text-slate-600">Enter your unique tracking ID to inspect live timeline, department assignment, and resolution evidence.</p>
+              <h1 className="text-2xl font-bold text-[#0B1F3A]">{t.trackHeading}</h1>
+              <p className="text-sm text-slate-600">{t.trackSub}</p>
             </div>
             <Link to="/" className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1 shrink-0">
               <ArrowLeft className="w-3.5 h-3.5" /> Home
@@ -51,7 +52,7 @@ export function TrackPage() {
               />
             </div>
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#0B1F3A] text-white text-sm font-semibold hover:bg-[#122E54] cursor-pointer">
-              Lookup
+              {t.lookupBtn}
             </button>
           </form>
           <div className="flex flex-wrap gap-2 mt-3 text-xs text-slate-500">
@@ -93,7 +94,7 @@ export function TrackPage() {
                 <p className="text-sm text-slate-600 mt-1">{found.description}</p>
               </div>
               <div className="text-right text-xs text-slate-500">
-                <div className="font-semibold text-slate-800">{dept?.name}</div>
+                <div className="font-semibold text-slate-800">{getDeptName(language, dept?.code, dept?.name)}</div>
                 <div>{found.category} · {found.subcategory}</div>
                 {officer && <div className="mt-1 text-slate-700">Officer: <strong>{officer.name}</strong> ({officer.designation})</div>}
                 <div className="mt-0.5">AI Confidence: <strong className="text-blue-700">{Math.round(found.aiConfidence * 100)}%</strong></div>
@@ -103,7 +104,7 @@ export function TrackPage() {
             <div className="grid md:grid-cols-2 gap-6">
               <div>
                 <h3 className="font-bold text-sm text-[#0B1F3A] mb-3 flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-blue-600" /> Status Timeline
+                  <Clock className="w-4 h-4 text-blue-600" /> {t.statusTimeline}
                 </h3>
                 <ol className="space-y-3 border-l-2 border-slate-200 pl-4 ml-1">
                   {found.history.map((h, i) => (
@@ -138,7 +139,7 @@ export function TrackPage() {
             {(found.citizenEvidence?.length > 0 || found.completionPhotos?.length > 0) && (
               <div className="border-t border-slate-100 pt-4">
                 <h3 className="font-bold text-sm text-[#0B1F3A] mb-3 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Evidence & Completion Photos
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {t.evidenceTitle}
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-4">
                   {found.citizenEvidence?.map((src, i) => (

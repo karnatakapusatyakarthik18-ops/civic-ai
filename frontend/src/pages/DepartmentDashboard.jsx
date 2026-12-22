@@ -19,11 +19,14 @@ import { StatusBadge, PriorityBadge, SlaPill, EscalationBadge } from '../compone
 import { MapView } from '../components/MapView';
 import { createEvidenceSvg } from '../data/seedData';
 import { getOfficerById } from '../data/departments';
+import { getDeptName, getDeptShortName } from '../data/i18n';
+import { analyzeEvidenceImage, hashDataUrl } from '../services/imageForensics';
+import { CameraCaptureModal } from '../components/CameraCaptureModal';
 
 export function DepartmentDashboard() {
   const { deptId } = useParams();
   const navigate = useNavigate();
-  const { departments, complaints, updateComplaintStatus, simulateSlaBreach, runEscalationSweep, showToast } = useApp();
+  const { t, language, departments, complaints, updateComplaintStatus, simulateSlaBreach, runEscalationSweep, showToast } = useApp();
 
   const dept = departments.find((d) => d.id === deptId || d.code === deptId) || departments[1];
   const [tab, setTab] = useState('queue');
@@ -33,6 +36,10 @@ export function DepartmentDashboard() {
   const [selected, setSelected] = useState(null);
   const [remarks, setRemarks] = useState('');
   const [completionPhoto, setCompletionPhoto] = useState(null);
+  const [completionReport, setCompletionReport] = useState(null);
+  const [checkingPhoto, setCheckingPhoto] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [duplicateBlocked, setDuplicateBlocked] = useState(false);
 
   const deptComplaints = useMemo(
     () =>
@@ -77,6 +84,20 @@ export function DepartmentDashboard() {
     }));
   }, [dept.categories, deptComplaints]);
 
+  const checkBeforeAfterDuplicate = async (dataUrl, fileHash = '') => {
+    const active = selected ? complaints.find((c) => c.id === selected.id) || selected : null;
+    if (!active) return false;
+    const beforePhotos = active.citizenEvidence || [];
+    const beforeHashes = new Set(active.citizenEvidenceHashes || []);
+    for (const bp of beforePhotos) {
+      if (bp === dataUrl) return true;
+      const h = await hashDataUrl(bp);
+      if (h) beforeHashes.add(h);
+    }
+    const candidateDataHash = await hashDataUrl(dataUrl);
+    return (fileHash && beforeHashes.has(fileHash)) || (candidateDataHash && beforeHashes.has(candidateDataHash));
+  };
+
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -84,15 +105,48 @@ export function DepartmentDashboard() {
       showToast('Only JPEG, PNG, and WebP allowed.', 'error');
       return;
     }
+    setCheckingPhoto(true);
+    setDuplicateBlocked(false);
     const reader = new FileReader();
-    reader.onload = () => {
-      setCompletionPhoto(reader.result);
-      showToast('Completion photograph attached.');
+    reader.onload = async () => {
+      const dataUrl = reader.result;
+      const report = await analyzeEvidenceImage(file, dataUrl, []);
+      const isBeforeMatch = await checkBeforeAfterDuplicate(dataUrl, report.hash);
+      setCheckingPhoto(false);
+      if (isBeforeMatch) {
+        setDuplicateBlocked(true);
+        setCompletionPhoto(null);
+        setCompletionReport({
+          ...report,
+          score: 5,
+          verdict: 'suspicious',
+          label: 'BLOCKED — Duplicate of Citizen Before-Photo',
+          flags: [
+            {
+              severity: 'high',
+              text: 'Exact match with the citizen\'s submitted "before" photo. Officers cannot re-upload the citizen\'s photo as completion proof.',
+            },
+          ],
+        });
+        showToast('BLOCKED: Cannot re-upload the citizen\'s before-photo as completion proof!', 'error');
+        return;
+      }
+      setCompletionPhoto(dataUrl);
+      setCompletionReport(report);
+      if (report.verdict === 'suspicious') {
+        showToast(`Warning: Completion photo flagged as Suspicious (${report.score}% authenticity).`, 'warning');
+      } else {
+        showToast(`Completion photo checked (${report.score}% authenticity).`);
+      }
     };
     reader.readAsDataURL(file);
   };
 
   const handleResolve = (complaint) => {
+    if (duplicateBlocked) {
+      showToast('Submission blocked: please upload or capture a new after-resolution photo.', 'error');
+      return;
+    }
     if (!completionPhoto) {
       showToast('Mandatory completion photograph required before submitting resolution.', 'warning');
       return;
@@ -101,10 +155,15 @@ export function DepartmentDashboard() {
       showToast('Please enter resolution remarks.', 'warning');
       return;
     }
-    updateComplaintStatus(complaint.id, 'Pending Verification', remarks.trim(), completionPhoto);
+    const forensicNote = completionReport
+      ? ` [Image Check: ${completionReport.score}% ${completionReport.label}]`
+      : '';
+    updateComplaintStatus(complaint.id, 'Pending Verification', `${remarks.trim()}${forensicNote}`, completionPhoto);
     setSelected(null);
     setRemarks('');
     setCompletionPhoto(null);
+    setCompletionReport(null);
+    setDuplicateBlocked(false);
   };
 
   const sidebarItems = [
@@ -118,8 +177,8 @@ export function DepartmentDashboard() {
 
   return (
     <AppShell
-      sidebarTitle={dept.shortName}
-      sidebarSubtitle={`Dept #${dept.number} Officer Portal`}
+      sidebarTitle={getDeptShortName(language, dept.code, dept.shortName)}
+      sidebarSubtitle={`${t.department} #${dept.number}`}
       sidebarItems={sidebarItems}
     >
       <div className="space-y-5">
@@ -127,13 +186,13 @@ export function DepartmentDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-blue-700">
-              Department #{dept.number} · {dept.jurisdictionType} jurisdiction · Default SLA {dept.slaHours}h
+              {t.department} #{dept.number} · {dept.jurisdictionType} · SLA {dept.slaHours}h
             </div>
-            <h1 className="text-2xl font-bold text-[#0B1F3A] mt-0.5">{dept.name}</h1>
+            <h1 className="text-2xl font-bold text-[#0B1F3A] mt-0.5">{getDeptName(language, dept.code, dept.name)}</h1>
             <p className="text-xs text-slate-600 mt-0.5">{dept.description}</p>
           </div>
           <div className="shrink-0">
-            <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Switch Department (15)</label>
+            <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">{t.navDepartments} (15)</label>
             <select
               value={dept.id}
               onChange={(e) => {
@@ -144,7 +203,7 @@ export function DepartmentDashboard() {
             >
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.number}. {d.shortName}
+                  {d.number}. {getDeptShortName(language, d.code, d.shortName)}
                 </option>
               ))}
             </select>
@@ -153,12 +212,12 @@ export function DepartmentDashboard() {
 
         {/* KPI Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          <Stat label="Total Assigned" value={metrics.total} />
-          <Stat label="Pending" value={metrics.pending} color="text-blue-700" />
-          <Stat label="In Progress" value={metrics.inProgress} color="text-amber-700" />
-          <Stat label="Resolved / Verify" value={metrics.resolved} color="text-emerald-700" />
-          <Stat label="Overdue SLA" value={metrics.overdue} color="text-red-700" />
-          <Stat label="High / Critical" value={metrics.highPriority} color="text-orange-700" />
+          <Stat label={t.totalAssigned} value={metrics.total} />
+          <Stat label={t.pending} value={metrics.pending} color="text-blue-700" />
+          <Stat label={t.inProgress} value={metrics.inProgress} color="text-amber-700" />
+          <Stat label={t.resolved} value={metrics.resolved} color="text-emerald-700" />
+          <Stat label={t.overdueSla} value={metrics.overdue} color="text-red-700" />
+          <Stat label={t.highCritical} value={metrics.highPriority} color="text-orange-700" />
         </div>
 
         {tab === 'overview' && (
@@ -401,20 +460,20 @@ export function DepartmentDashboard() {
                 onClick={() => updateComplaintStatus(activeSelected.id, 'Accepted', 'Assignment accepted by department officer.')}
                 className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
               >
-                Accept Assignment
+                {t.acceptBtn}
               </button>
               <button
                 onClick={() => updateComplaintStatus(activeSelected.id, 'In Progress', 'Field inspection team dispatched.')}
                 className="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer"
               >
-                Mark In Progress
+                {t.inProgressBtn}
               </button>
               {!['Resolved', 'Closed'].includes(activeSelected.status) && (activeSelected.escalationLevel || 0) < 2 && (
                 <button
                   onClick={() => simulateSlaBreach(activeSelected.id)}
                   className="px-3 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer"
                 >
-                  Simulate SLA Breach → Escalate
+                  {t.simulateBreachBtn}
                 </button>
               )}
             </div>
@@ -439,16 +498,47 @@ export function DepartmentDashboard() {
                 </label>
                 <button
                   type="button"
+                  onClick={() => setCameraOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" /> Take Live Photo (GPS)
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
+                    setDuplicateBlocked(false);
                     setCompletionPhoto(createEvidenceSvg('Resolved Site Photo (Demo)', '#064E3B', '#34D399'));
+                    setCompletionReport(null);
                     showToast('Demo completion photo attached.');
                   }}
                   className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-medium cursor-pointer hover:bg-slate-50"
                 >
                   Use Demo After-Photo
                 </button>
+                {checkingPhoto && <span className="text-xs text-blue-700 font-semibold">Checking authenticity...</span>}
                 {completionPhoto && <img src={completionPhoto} alt="Completion preview" className="h-10 rounded border border-emerald-300" />}
               </div>
+              {completionReport && (
+                <div
+                  className={`rounded-lg border p-2.5 text-xs ${
+                    completionReport.verdict === 'suspicious'
+                      ? 'bg-red-50 border-red-300 text-red-900'
+                      : completionReport.verdict === 'needs_review'
+                        ? 'bg-amber-50 border-amber-300 text-amber-900'
+                        : 'bg-white border-emerald-300 text-emerald-900'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-bold">
+                    <span>Fake Image Screening: {completionReport.fileName}</span>
+                    <span className="font-mono">{completionReport.score}% · {completionReport.label}</span>
+                  </div>
+                  {completionReport.flags.length > 0 && (
+                    <ul className="mt-1 list-disc list-inside text-[11px] space-y-0.5">
+                      {completionReport.flags.map((f, i) => <li key={i}>{f.text}</li>)}
+                    </ul>
+                  )}
+                </div>
+              )}
               <button
                 onClick={() => handleResolve(activeSelected)}
                 className="w-full py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
@@ -472,6 +562,26 @@ export function DepartmentDashboard() {
           </div>
         </div>
       )}
+      <CameraCaptureModal
+        isOpen={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        fallbackCoords={activeSelected?.lat ? [activeSelected.lat, activeSelected.lng] : null}
+        label="Completion Proof"
+        onCapture={async ({ dataUrl, fileName }) => {
+          setDuplicateBlocked(false);
+          const hash = await hashDataUrl(dataUrl);
+          setCompletionPhoto(dataUrl);
+          setCompletionReport({
+            hash,
+            fileName,
+            score: 98,
+            verdict: 'likely_authentic',
+            label: 'Live Camera Verified (Stamped)',
+            flags: [],
+          });
+          showToast('Live completion photo captured & stamped with date, time and GPS!');
+        }}
+      />
     </AppShell>
   );
 }

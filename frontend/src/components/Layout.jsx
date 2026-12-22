@@ -12,13 +12,11 @@ import {
   LogIn,
   Menu,
   X,
-  Globe,
-  Cpu,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export function AppShell({ children, sidebarTitle, sidebarSubtitle, sidebarItems = [] }) {
-  const { language, setLanguage, t, currentUser, logout, backendOnline } = useApp();
+  const { language, setLanguage, t, currentUser, logout } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -30,19 +28,6 @@ export function AppShell({ children, sidebarTitle, sidebarSubtitle, sidebarItems
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6F9]">
-      {/* Top Prototype Notice Bar */}
-      <div className="bg-[#071426] text-slate-300 text-xs px-4 py-1.5 flex items-center justify-between gap-2 border-b border-white/10">
-        <span className="truncate font-medium">
-          {t.demoBadge}
-        </span>
-        <span className="inline-flex items-center gap-1.5 shrink-0">
-          <Cpu className={`w-3.5 h-3.5 ${backendOnline ? 'text-emerald-400' : 'text-amber-400'}`} />
-          <span className={backendOnline ? 'text-emerald-300' : 'text-amber-300'}>
-            {backendOnline ? 'Live FastAPI ML Server' : 'In-Browser ML Engine'}
-          </span>
-        </span>
-      </div>
-
       {/* Main Header */}
       <header className="bg-[#0B1F3A] text-white sticky top-0 z-40 shadow-sm border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between gap-4">
@@ -72,24 +57,31 @@ export function AppShell({ children, sidebarTitle, sidebarSubtitle, sidebarItems
             <NavLink to="/track" active={location.pathname.startsWith('/track')} icon={Search}>{t.navTrack}</NavLink>
             <NavLink to="/citizen" active={location.pathname.startsWith('/citizen')} icon={FilePlus2}>{t.navCitizen}</NavLink>
             <NavLink to="/departments" active={location.pathname.startsWith('/department')} icon={Building2}>{t.navDepartments}</NavLink>
-            <NavLink to="/admin" active={location.pathname.startsWith('/admin')} icon={LayoutDashboard}>{t.navAdmin}</NavLink>
+            {currentUser?.role === 'super_admin' && (
+              <NavLink to="/admin" active={location.pathname.startsWith('/admin')} icon={LayoutDashboard}>{t.navAdmin}</NavLink>
+            )}
             <NavLink to="/emergency" active={location.pathname.startsWith('/emergency')} icon={Siren} danger>{t.navEmergency}</NavLink>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* Language Switcher */}
-            <div className="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1 text-xs">
-              <Globe className="w-3.5 h-3.5 text-slate-300 hidden sm:block" />
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="bg-transparent text-white font-medium focus:outline-none cursor-pointer"
-                aria-label="Language"
-              >
-                <option value="en" className="text-slate-900">EN</option>
-                <option value="te" className="text-slate-900">తెలుగు</option>
-                <option value="hi" className="text-slate-900">हिन्दी</option>
-              </select>
+            {/* Prominent Language Switcher Pills: తెలుగు | हिन्दी | EN */}
+            <div className="flex items-center gap-0.5 bg-white/10 rounded-lg p-0.5 text-xs font-semibold">
+              {[
+                { code: 'te', label: 'తెలుగు' },
+                { code: 'hi', label: 'हिन्दी' },
+                { code: 'en', label: 'EN' },
+              ].map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => setLanguage(lang.code)}
+                  className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                    language === lang.code ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  {lang.label}
+                </button>
+              ))}
             </div>
 
             {currentUser ? (
@@ -103,7 +95,7 @@ export function AppShell({ children, sidebarTitle, sidebarSubtitle, sidebarItems
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sign Out</span>
+                  <span className="hidden sm:inline">{t.navSignOut}</span>
                 </button>
               </div>
             ) : (

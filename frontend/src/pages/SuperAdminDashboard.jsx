@@ -25,11 +25,14 @@ import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
 import { StatusBadge, PriorityBadge, SlaPill, EscalationBadge } from '../components/StatusBadge';
 import { getOfficerById } from '../data/departments';
+import { getDeptShortName } from '../data/i18n';
 
 const PIE_COLORS = ['#1D4ED8', '#D97706', '#15803D', '#DC2626', '#6D28D9'];
 
 export function SuperAdminDashboard() {
   const {
+    t,
+    language,
     departments,
     complaints,
     auditLogs,
@@ -117,27 +120,27 @@ export function SuperAdminDashboard() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#0B1F3A]">Super Administrator Dashboard</h1>
-            <p className="text-sm text-slate-600">Cross-department governance across all 15 Andhra Pradesh government department groups.</p>
+            <h1 className="text-2xl font-bold text-[#0B1F3A]">{t.navAdmin}</h1>
+            <p className="text-sm text-slate-600">{t.subtitle}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => runEscalationSweep(false)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer"
             >
-              <ShieldAlert className="w-3.5 h-3.5" /> Run SLA Escalation Check
+              <ShieldAlert className="w-3.5 h-3.5" /> {t.runEscalationBtn}
             </button>
             <button
               onClick={exportCsv}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#122E54] text-white text-xs font-semibold cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" /> Export CSV Report
+              <Download className="w-3.5 h-3.5" /> {t.exportCsvBtn}
             </button>
             <button
               onClick={resetDemoData}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Reset Demo Data
+              <RefreshCw className="w-3.5 h-3.5" /> {t.resetDemoBtn}
             </button>
           </div>
         </div>
@@ -233,7 +236,7 @@ export function SuperAdminDashboard() {
                             className="border border-slate-300 rounded px-2 py-1 text-xs bg-white font-medium"
                           >
                             {departments.map((d) => (
-                              <option key={d.id} value={d.id}>{d.shortName}</option>
+                              <option key={d.id} value={d.id}>{getDeptShortName(language, d.code, d.shortName)}</option>
                             ))}
                           </select>
                         </td>

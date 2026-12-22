@@ -1,4 +1,6 @@
 import React from 'react';
+import { useApp } from '../context/AppContext';
+import { ESCALATION_LABELS, getPriorityLabel, getStatusLabel } from '../data/i18n';
 
 const STATUS_STYLES = {
   Submitted: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -20,47 +22,53 @@ const PRIORITY_STYLES = {
 };
 
 export function StatusBadge({ status }) {
+  const { language } = useApp();
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${STATUS_STYLES[status] || STATUS_STYLES.Submitted}`}>
-      {status}
+      {getStatusLabel(language, status)}
     </span>
   );
 }
 
 export function PriorityBadge({ priority }) {
+  const { language } = useApp();
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border whitespace-nowrap ${PRIORITY_STYLES[priority] || PRIORITY_STYLES.Medium}`}>
-      {priority}
+      {getPriorityLabel(language, priority)}
     </span>
   );
 }
 
 export function SlaPill({ deadline, status }) {
+  const { language } = useApp();
+  const labels = ESCALATION_LABELS[language] || ESCALATION_LABELS.en;
   if (['Resolved', 'Closed'].includes(status)) {
-    return <span className="text-xs font-medium text-emerald-700">Met</span>;
+    return <span className="text-xs font-medium text-emerald-700">{labels.met}</span>;
   }
   const diffHrs = Math.round((new Date(deadline).getTime() - Date.now()) / 3600000);
   if (diffHrs < 0) {
-    return <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200 whitespace-nowrap">Overdue {Math.abs(diffHrs)}h</span>;
+    return <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200 whitespace-nowrap">{labels.overdue} {Math.abs(diffHrs)}h</span>;
   }
   if (diffHrs <= 6) {
-    return <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 whitespace-nowrap">{diffHrs}h left</span>;
+    return <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 whitespace-nowrap">{diffHrs}h {labels.left}</span>;
   }
-  return <span className="text-xs font-medium text-slate-600 whitespace-nowrap">{diffHrs}h left</span>;
+  return <span className="text-xs font-medium text-slate-600 whitespace-nowrap">{diffHrs}h {labels.left}</span>;
 }
 
 export function EscalationBadge({ level = 0 }) {
+  const { language } = useApp();
+  const labels = ESCALATION_LABELS[language] || ESCALATION_LABELS.en;
   if (!level || level <= 0) return null;
   if (level >= 2) {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-red-700 text-white border border-red-800 whitespace-nowrap">
-        L2 · Apex Authority
+        {labels.l2}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 whitespace-nowrap">
-      L1 · Supervisor
+      {labels.l1}
     </span>
   );
 }

@@ -3,9 +3,10 @@ import { Siren, ShieldAlert, CheckCircle2, PhoneCall } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
 import { MapView } from '../components/MapView';
+import { getDeptShortName } from '../data/i18n';
 
 export function EmergencyDashboard() {
-  const { emergencyIncidents, departments, updateEmergencyIncident, acknowledgeEmergencyDept } = useApp();
+  const { t, language, emergencyIncidents, departments, updateEmergencyIncident, acknowledgeEmergencyDept } = useApp();
   const [typeFilter, setTypeFilter] = useState('ALL');
 
   const filtered = typeFilter === 'ALL'
@@ -24,17 +25,16 @@ export function EmergencyDashboard() {
               <Siren className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold">Emergency Response Coordination Console</h1>
+              <h1 className="text-xl font-bold">{t.emergencyHeading}</h1>
               <p className="text-xs text-red-100 mt-1 max-w-2xl">
-                Simulated multi-department coordination workflow for fire, flooding, building collapse, and infrastructure hazards.
-                <strong> Human verification is required</strong> — this prototype does not automatically dispatch real emergency services.
+                {t.emergencyAdvice}
               </p>
             </div>
           </div>
           <div className="bg-white/15 border border-white/25 rounded-xl px-4 py-2.5 text-xs shrink-0 flex items-center gap-2">
             <PhoneCall className="w-4 h-4" />
             <div>
-              <div className="font-bold">National Emergency Helpline</div>
+              <div className="font-bold">{t.helplineTitle}</div>
               <div className="text-red-100">Dial <strong>112</strong> · Fire <strong>101</strong> · Ambulance <strong>108</strong></div>
             </div>
           </div>
@@ -136,7 +136,7 @@ export function EmergencyDashboard() {
                             : 'bg-white border-amber-300 text-amber-800 hover:bg-amber-50'
                         }`}
                       >
-                        {dept?.shortName || code} {acked ? '✓ Ack' : '— Mark Ack'}
+                        {getDeptShortName(language, code, dept?.shortName)} {acked ? '✓ Ack' : '— Mark Ack'}
                       </button>
                     );
                   })}

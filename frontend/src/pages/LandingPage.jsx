@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
+import { getDeptShortName } from '../data/i18n';
 
 export function LandingPage() {
-  const { t, departments, complaints } = useApp();
+  const { t, language, departments, complaints } = useApp();
   const [trackingQuery, setTrackingQuery] = useState('');
   const navigate = useNavigate();
 
@@ -194,7 +195,7 @@ export function LandingPage() {
                       {count} active
                     </span>
                   </div>
-                  <h3 className="font-bold text-sm text-[#0B1F3A] group-hover:text-blue-700 leading-snug">{dept.shortName}</h3>
+                  <h3 className="font-bold text-sm text-[#0B1F3A] group-hover:text-blue-700 leading-snug">{getDeptShortName(language, dept.code, dept.shortName)}</h3>
                   <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{dept.categories.join(' · ')}</p>
                 </div>
                 <div className="text-[11px] font-medium text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
@@ -221,7 +222,6 @@ export function LandingPage() {
         <div className="flex flex-wrap gap-4 font-medium">
           <Link to="/track" className="hover:text-[#0B1F3A]">Track Complaint</Link>
           <Link to="/citizen" className="hover:text-[#0B1F3A]">Citizen Portal</Link>
-          <Link to="/admin" className="hover:text-[#0B1F3A]">Super Admin</Link>
           <span>Privacy & Terms (Placeholder)</span>
         </div>
       </footer>

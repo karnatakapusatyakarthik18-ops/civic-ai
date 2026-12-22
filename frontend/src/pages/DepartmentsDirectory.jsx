@@ -3,18 +3,17 @@ import { Link } from 'react-router-dom';
 import { Building2, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
+import { getDeptName, getDeptShortName } from '../data/i18n';
 
 export function DepartmentsDirectory() {
-  const { departments, complaints } = useApp();
+  const { t, language, departments, complaints } = useApp();
 
   return (
     <AppShell>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#0B1F3A]">15 Andhra Pradesh Government Departments</h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Each department has a dedicated dashboard experience, configurable categories, assigned officers, SLA monitoring, and analytics.
-          </p>
+          <h1 className="text-2xl font-bold text-[#0B1F3A]">{t.navDepartments} (15)</h1>
+          <p className="text-sm text-slate-600 mt-1">{t.subtitle}</p>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {departments.map((dept) => {
@@ -36,7 +35,7 @@ export function DepartmentsDirectory() {
                       Dept #{dept.number} · {dept.jurisdictionType}
                     </span>
                   </div>
-                  <h2 className="font-bold text-base text-[#0B1F3A] group-hover:text-blue-700 leading-snug">{dept.name}</h2>
+                  <h2 className="font-bold text-base text-[#0B1F3A] group-hover:text-blue-700 leading-snug">{getDeptName(language, dept.code, dept.name)}</h2>
                   <p className="text-xs text-slate-600 mt-1">{dept.description}</p>
                   <div className="flex flex-wrap gap-1.5 mt-3">
                     {dept.categories.map((cat) => (

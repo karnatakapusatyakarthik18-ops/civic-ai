@@ -10,7 +10,9 @@ import {
   Mic,
   MicOff,
   MapPin,
+  Map as MapIcon,
   Upload,
+  Camera,
   Sparkles,
   AlertTriangle,
   CheckCircle2,
@@ -21,13 +23,17 @@ import {
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
 import { StatusBadge, PriorityBadge, SlaPill } from '../components/StatusBadge';
-import { MapView } from '../components/MapView';
+import { MapView, getComplaintMapStatus } from '../components/MapView';
 import { AP_DISTRICTS, DISTRICT_COORDS } from '../data/departments';
+import { getDeptName, getDeptShortName } from '../data/i18n';
 import { analyzeComplaint } from '../services/api';
+import { analyzeEvidenceImage, hashDataUrl } from '../services/imageForensics';
+import { CameraCaptureModal } from '../components/CameraCaptureModal';
 
 export function CitizenPortal() {
   const {
     t,
+    language,
     currentUser,
     departments,
     complaints,
@@ -41,6 +47,8 @@ export function CitizenPortal() {
   } = useApp();
 
   const [tab, setTab] = useState('submit');
+  const [mapColorFilter, setMapColorFilter] = useState('ALL');
+  const [mapDistrictFilter, setMapDistrictFilter] = useState('ALL');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [jurisdiction, setJurisdiction] = useState('urban');
@@ -48,6 +56,9 @@ export function CitizenPortal() {
   const [locationText, setLocationText] = useState('');
   const [coords, setCoords] = useState(DISTRICT_COORDS['Visakhapatnam']);
   const [evidence, setEvidence] = useState([]);
+  const [evidenceReports, setEvidenceReports] = useState([]);
+  const [checkingImage, setCheckingImage] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [aiPreview, setAiPreview] = useState(null);
   const [listening, setListening] = useState(false);
@@ -134,10 +145,22 @@ export function CitizenPortal() {
       showToast('File must be under 5 MB.', 'error');
       return;
     }
+    setCheckingImage(true);
     const reader = new FileReader();
-    reader.onload = () => {
-      setEvidence((prev) => [...prev, reader.result]);
-      showToast('Supporting image attached.');
+    reader.onload = async () => {
+      const dataUrl = reader.result;
+      const existingHashes = evidenceReports.map((r) => r.hash);
+      const report = await analyzeEvidenceImage(file, dataUrl, existingHashes);
+      setCheckingImage(false);
+      setEvidence((prev) => [...prev, dataUrl]);
+      setEvidenceReports((prev) => [...prev, report]);
+      if (report.verdict === 'suspicious') {
+        showToast(`Warning: "${file.name}" flagged as Suspicious (${report.score}% authenticity).`, 'warning');
+      } else if (report.verdict === 'needs_review') {
+        showToast(`Notice: "${file.name}" needs manual review (${report.score}% authenticity).`, 'info');
+      } else {
+        showToast(`Image verified (${report.score}% authenticity score).`);
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -179,6 +202,7 @@ export function CitizenPortal() {
         lat: coords[0],
         lng: coords[1],
         evidence,
+        evidenceHashes: evidenceReports.map((r) => r.hash).filter(Boolean),
       },
       pkg
     );
@@ -187,6 +211,7 @@ export function CitizenPortal() {
     setDescription('');
     setLocationText('');
     setEvidence([]);
+    setEvidenceReports([]);
     setAiPreview(null);
   };
 
@@ -201,9 +226,52 @@ export function CitizenPortal() {
     showToast('Hackathon demo scenario loaded — click Run AI Analysis!');
   };
 
+  const areaMapLabels = {
+    en: {
+      tab: 'Area Complaint Map',
+      heading: 'Area Complaint Status Map',
+      sub: 'Live status spots across your area. Green = Solved · Orange = In Process · Red = Not Solved / Escalated / Emergency.',
+      all: 'All Areas',
+      green: 'Solved',
+      orange: 'In Process',
+      red: 'Not Solved / Urgent',
+      allStatuses: 'All Pins',
+    },
+    te: {
+      tab: 'ప్రాంత ఫిర్యాదు మ్యాప్',
+      heading: 'ప్రాంత ఫిర్యాదు స్థితి మ్యాప్',
+      sub: 'మీ ప్రాంతంలోని ఫిర్యాదుల స్థితి సూచికలు. ఆకుపచ్చ = పరిష్కరించబడింది · నారింజ = పురోగతిలో · ఎరుపు = పరిష్కారం కాలేదు / అత్యవసరం.',
+      all: 'అన్ని ప్రాంతాలు',
+      green: 'పరిష్కరించబడింది',
+      orange: 'పురోగతిలో ఉంది',
+      red: 'పరిష్కారం కాలేదు / అత్యవసరం',
+      allStatuses: 'అన్ని పిన్లు',
+    },
+    hi: {
+      tab: 'क्षेत्र शिकायत मानचित्र',
+      heading: 'क्षेत्र शिकायत स्थिति मानचित्र',
+      sub: 'आपके क्षेत्र के शिकायत बिंदु। हरा = हल हो गया · नारंगी = प्रगति पर · लाल = हल नहीं हुआ / गंभीर।',
+      all: 'सभी क्षेत्र',
+      green: 'हल हो गया',
+      orange: 'प्रगति पर',
+      red: 'हल नहीं हुआ / गंभीर',
+      allStatuses: 'सभी पिन',
+    },
+  }[language] || {
+    tab: 'Area Complaint Map',
+    heading: 'Area Complaint Status Map',
+    sub: 'Green = Solved · Orange = In Process · Red = Not Solved / Escalated / Emergency.',
+    all: 'All Areas',
+    green: 'Solved',
+    orange: 'In Process',
+    red: 'Not Solved / Urgent',
+    allStatuses: 'All Pins',
+  };
+
   const sidebarItems = [
     { id: 'overview', label: t.overview, icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
     { id: 'submit', label: t.submitTitle, icon: FilePlus2, active: tab === 'submit', onClick: () => setTab('submit') },
+    { id: 'map', label: areaMapLabels.tab, icon: MapIcon, badge: complaints.length, active: tab === 'map', onClick: () => setTab('map') },
     { id: 'history', label: t.history, icon: History, badge: myComplaints.length, active: tab === 'history', onClick: () => setTab('history') },
     { id: 'suggestions', label: t.suggestions, icon: Lightbulb, active: tab === 'suggestions', onClick: () => setTab('suggestions') },
     {
@@ -217,8 +285,24 @@ export function CitizenPortal() {
         markNotificationsRead();
       },
     },
-    { id: 'profile', label: 'Profile', icon: User, active: tab === 'profile', onClick: () => setTab('profile') },
+    { id: 'profile', label: t.profile, icon: User, active: tab === 'profile', onClick: () => setTab('profile') },
   ];
+
+  const mappedComplaints = complaints.filter((c) => typeof c.lat === 'number' && typeof c.lng === 'number');
+  const mapGreenCount = mappedComplaints.filter((c) => getComplaintMapStatus(c) === 'green').length;
+  const mapOrangeCount = mappedComplaints.filter((c) => getComplaintMapStatus(c) === 'orange').length;
+  const mapRedCount = mappedComplaints.filter((c) => getComplaintMapStatus(c) === 'red').length;
+
+  const filteredMapComplaints = mappedComplaints.filter((c) => {
+    if (mapDistrictFilter !== 'ALL' && c.district !== mapDistrictFilter) return false;
+    if (mapColorFilter !== 'ALL' && getComplaintMapStatus(c) !== mapColorFilter) return false;
+    return true;
+  });
+
+  const mapCenter =
+    mapDistrictFilter !== 'ALL' && DISTRICT_COORDS[mapDistrictFilter]
+      ? DISTRICT_COORDS[mapDistrictFilter]
+      : [16.5062, 80.6480];
 
   return (
     <AppShell
@@ -226,6 +310,120 @@ export function CitizenPortal() {
       sidebarSubtitle="Citizen Portal"
       sidebarItems={sidebarItems}
     >
+      {tab === 'map' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold text-[#0B1F3A]">{areaMapLabels.heading}</h1>
+              <p className="text-sm text-slate-600 mt-0.5">{areaMapLabels.sub}</p>
+            </div>
+            <select
+              value={mapDistrictFilter}
+              onChange={(e) => setMapDistrictFilter(e.target.value)}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="ALL">{areaMapLabels.all}</option>
+              {AP_DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+
+          {/* Color-Coded Status Legend & Interactive Filters */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={() => setMapColorFilter('ALL')}
+              className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                mapColorFilter === 'ALL' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white border-slate-200 hover:border-slate-400'
+              }`}
+            >
+              <div className="text-xs font-semibold opacity-80">{areaMapLabels.allStatuses}</div>
+              <div className="text-2xl font-extrabold mt-0.5 tabular-nums">{mappedComplaints.length}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMapColorFilter('green')}
+              className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                mapColorFilter === 'green' ? 'bg-green-600 text-white border-green-700' : 'bg-green-50 text-green-900 border-green-200 hover:border-green-400'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span className={`w-3 h-3 rounded-full border-2 border-white ${mapColorFilter === 'green' ? 'bg-white' : 'bg-green-600'}`} />
+                {areaMapLabels.green}
+              </div>
+              <div className="text-2xl font-extrabold mt-0.5 tabular-nums">{mapGreenCount}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMapColorFilter('orange')}
+              className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                mapColorFilter === 'orange' ? 'bg-orange-600 text-white border-orange-700' : 'bg-orange-50 text-orange-900 border-orange-200 hover:border-orange-400'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span className={`w-3 h-3 rounded-full border-2 border-white ${mapColorFilter === 'orange' ? 'bg-white' : 'bg-orange-600'}`} />
+                {areaMapLabels.orange}
+              </div>
+              <div className="text-2xl font-extrabold mt-0.5 tabular-nums">{mapOrangeCount}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMapColorFilter('red')}
+              className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                mapColorFilter === 'red' ? 'bg-red-600 text-white border-red-700' : 'bg-red-50 text-red-900 border-red-200 hover:border-red-400'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span className={`w-3 h-3 rounded-full border-2 border-white ${mapColorFilter === 'red' ? 'bg-white' : 'bg-red-600'}`} />
+                {areaMapLabels.red}
+              </div>
+              <div className="text-2xl font-extrabold mt-0.5 tabular-nums">{mapRedCount}</div>
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+            <MapView
+              center={mapCenter}
+              zoom={mapDistrictFilter !== 'ALL' ? 11 : 7}
+              height="440px"
+              markers={filteredMapComplaints.map((c) => ({
+                lat: c.lat,
+                lng: c.lng,
+                statusColor: getComplaintMapStatus(c),
+                label: `${c.trackingId} · ${c.status}`,
+                sublabel: `${c.title} — ${c.locationText} (${getDeptShortName(language, c.assignedDepartmentId)})`,
+              }))}
+            />
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {filteredMapComplaints.slice(0, 6).map((c) => {
+              const color = getComplaintMapStatus(c);
+              const dotClass = color === 'green' ? 'bg-green-600' : color === 'red' ? 'bg-red-600' : 'bg-orange-600';
+              return (
+                <Link
+                  key={c.id}
+                  to={`/track/${c.trackingId}`}
+                  className="bg-white rounded-xl border border-slate-200 p-3.5 hover:border-blue-400 transition space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-blue-700">
+                      <span className={`w-2.5 h-2.5 rounded-full ${dotClass}`} />
+                      {c.trackingId}
+                    </span>
+                    <StatusBadge status={c.status} />
+                  </div>
+                  <div className="text-xs font-bold text-[#0B1F3A] truncate">{c.title}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{c.locationText} · {c.district}</div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {tab === 'overview' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -271,14 +469,14 @@ export function CitizenPortal() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold text-[#0B1F3A]">{t.submitTitle}</h1>
-              <p className="text-sm text-slate-600">AI automatically classifies department, subcategory, priority, emergencies, and duplicates.</p>
+              <p className="text-sm text-slate-600">{t.submitSub}</p>
             </div>
             <button
               type="button"
               onClick={loadDrainageScenario}
               className="px-3.5 py-2 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 hover:bg-indigo-100 text-xs font-semibold cursor-pointer"
             >
-              Load Drainage Demo Scenario
+              {t.loadDemoBtn}
             </button>
           </div>
 
@@ -410,13 +608,51 @@ export function CitizenPortal() {
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
                     <Upload className="w-4 h-4 text-blue-600" />
-                    <span>Choose Photo (JPG/PNG/WebP)</span>
+                    <span>{t.choosePhoto}</span>
                     <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageUpload} className="hidden" />
                   </label>
+                  <button
+                    type="button"
+                    onClick={() => setCameraOpen(true)}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>Take Live Photo (GPS Stamp)</span>
+                  </button>
                   {evidence.map((src, i) => (
                     <img key={i} src={src} alt="Attachment preview" className="w-12 h-12 rounded-lg object-cover border border-slate-200" />
                   ))}
+                  {checkingImage && <span className="text-xs text-blue-600 font-semibold">Scanning image for tampering...</span>}
                 </div>
+                {evidenceReports.length > 0 && (
+                  <div className="mt-2.5 space-y-2">
+                    {evidenceReports.map((rep, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-lg border p-2.5 text-xs ${
+                          rep.verdict === 'suspicious'
+                            ? 'bg-red-50 border-red-200 text-red-900'
+                            : rep.verdict === 'needs_review'
+                              ? 'bg-amber-50 border-amber-200 text-amber-900'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 font-bold">
+                          <span className="truncate">AI Image Check: {rep.fileName}</span>
+                          <span className="shrink-0 font-mono">{rep.score}% · {rep.label}</span>
+                        </div>
+                        {rep.flags.length > 0 && (
+                          <ul className="mt-1 list-disc list-inside space-y-0.5 text-[11px] opacity-90">
+                            {rep.flags.map((f, fi) => <li key={fi}>{f.text}</li>)}
+                          </ul>
+                        )}
+                        <div className="mt-1 text-[10px] opacity-70">
+                          {rep.width}×{rep.height}px · EXIF: {rep.hasExif ? 'Present' : 'Missing'} · Heuristic screening (human review recommended if flagged).
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
@@ -427,7 +663,7 @@ export function CitizenPortal() {
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0B1F3A] hover:bg-[#122E54] text-white text-sm font-semibold transition cursor-pointer disabled:opacity-60"
                 >
                   <Sparkles className="w-4 h-4 text-blue-300" />
-                  <span>{analyzing ? 'Analyzing...' : t.analyzeBtn}</span>
+                  <span>{analyzing ? t.analyzing : t.analyzeBtn}</span>
                 </button>
                 <button
                   type="submit"
@@ -448,7 +684,7 @@ export function CitizenPortal() {
                     </div>
                     <div>
                       <h2 className="font-bold text-sm text-[#0B1F3A]">{t.aiPreviewTitle}</h2>
-                      <p className="text-[11px] text-slate-500">Classification, Urgency, Duplicates & Routing</p>
+                      <p className="text-[11px] text-slate-500">{t.aiPreviewSub}</p>
                     </div>
                   </div>
                 </div>
@@ -456,7 +692,7 @@ export function CitizenPortal() {
                 {!aiPreview ? (
                   <div className="py-10 text-center space-y-2 text-slate-400">
                     <Sparkles className="w-8 h-8 mx-auto opacity-50" />
-                    <p className="text-xs font-medium text-slate-600">Enter your complaint and click &ldquo;Run AI Analysis&rdquo;</p>
+                    <p className="text-xs font-medium text-slate-600">{t.aiEmptyHint}</p>
                     <p className="text-[11px]">You will see predicted department, confidence score, priority, SLA deadline, and duplicate checks before submitting.</p>
                   </div>
                 ) : (
@@ -469,19 +705,19 @@ export function CitizenPortal() {
                       <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-900 flex gap-2">
                         <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                         <div>
-                          <div className="font-bold">Emergency Signal: {aiPreview.ai.emergency_type}</div>
-                          <div className="mt-0.5">Will flag for human verification & Emergency Ops coordination. For immediate danger, call <strong>112</strong> directly.</div>
+                          <div className="font-bold">{t.emergencyFlag}: {aiPreview.ai.emergency_type}</div>
+                          <div className="mt-0.5">{t.emergencyAdvice}</div>
                         </div>
                       </div>
                     )}
 
                     <div className="grid grid-cols-2 gap-2.5">
-                      <InfoBox label="Routed Department" value={departments.find((d) => d.id === aiPreview.routing.assigned_department_code)?.shortName || aiPreview.routing.assigned_department_code} />
+                      <InfoBox label={t.routedDept} value={getDeptShortName(language, aiPreview.routing.assigned_department_code)} />
                       <InfoBox label={t.priority} value={<PriorityBadge priority={aiPreview.ai.priority} />} />
-                      <InfoBox label="Category" value={aiPreview.ai.category} />
-                      <InfoBox label="Subcategory" value={aiPreview.ai.subcategory} />
+                      <InfoBox label={t.category} value={aiPreview.ai.category} />
+                      <InfoBox label={t.subcategory} value={aiPreview.ai.subcategory} />
                       <InfoBox label={t.confidence} value={`${Math.round(aiPreview.ai.confidence * 100)}%`} />
-                      <InfoBox label="Language / SLA" value={`${aiPreview.ai.language_detected.toUpperCase()} · ${aiPreview.routing.sla_hours}h`} />
+                      <InfoBox label="SLA" value={`${aiPreview.ai.language_detected.toUpperCase()} · ${aiPreview.routing.sla_hours}h`} />
                     </div>
 
                     {aiPreview.ai.needs_manual_review && (
@@ -683,6 +919,33 @@ export function CitizenPortal() {
           </div>
         </div>
       )}
+
+      <CameraCaptureModal
+        isOpen={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        fallbackCoords={coords}
+        label="Citizen Evidence"
+        onCapture={async ({ dataUrl, fileName, gps }) => {
+          const hash = await hashDataUrl(dataUrl);
+          if (gps) setCoords(gps);
+          setEvidence((prev) => [...prev, dataUrl]);
+          setEvidenceReports((prev) => [
+            ...prev,
+            {
+              hash,
+              fileName,
+              score: 98,
+              verdict: 'likely_authentic',
+              label: 'Live Camera Verified (Stamped)',
+              hasExif: true,
+              width: 1280,
+              height: 720,
+              flags: [],
+            },
+          ]);
+          showToast('Live photo captured & stamped with date, time and GPS!');
+        }}
+      />
 
       {/* Citizen Verification / Reopen Modal */}
       {verifyTarget && (
