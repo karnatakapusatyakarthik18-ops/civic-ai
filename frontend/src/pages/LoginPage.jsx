@@ -79,7 +79,7 @@ const LABELS = {
 };
 
 export function LoginPage() {
-  const { t, language, departments, loginAsDemo, registerCitizen } = useApp();
+  const { t, language, departments, loginAsDemo, loginCitizen, registerCitizen } = useApp();
   const L = LABELS[language] || LABELS.en;
   const navigate = useNavigate();
 
@@ -89,6 +89,7 @@ export function LoginPage() {
 
   // Citizen state
   const [citizenLogin, setCitizenLogin] = useState({ email: '', password: '' });
+  const [loginError, setLoginError] = useState('');
   const [citizenReg, setCitizenReg] = useState({ name: '', email: '', phone: '', district: 'Visakhapatnam', password: '' });
 
   // Officer state
@@ -101,14 +102,15 @@ export function LoginPage() {
 
   const handleCitizenLogin = (e) => {
     e.preventDefault();
-    if (!citizenLogin.email.trim()) return;
-    const derivedName = citizenLogin.email.split('@')[0].replace(/[._-]+/g, ' ');
-    registerCitizen({
-      name: derivedName.replace(/\b\w/g, (ch) => ch.toUpperCase()) || 'Citizen User',
-      email: citizenLogin.email.trim(),
-      phone: '',
-      district: 'Visakhapatnam',
+    setLoginError('');
+    const result = loginCitizen({
+      email: citizenLogin.email,
+      password: citizenLogin.password,
     });
+    if (!result.ok) {
+      setLoginError(result.error);
+      return;
+    }
     navigate('/intro');
   };
 
@@ -195,6 +197,11 @@ export function LoginPage() {
               <div className="p-6 max-w-lg mx-auto">
                 {citizenMode === 'login' ? (
                   <form onSubmit={handleCitizenLogin} className="space-y-4">
+                    {loginError && (
+                      <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2 text-xs font-semibold">
+                        {loginError}
+                      </div>
+                    )}
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">{t.emailLabel}</label>
                       <input

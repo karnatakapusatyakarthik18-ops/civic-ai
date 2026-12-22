@@ -76,7 +76,13 @@ export function CitizenPortal() {
   const [sugDesc, setSugDesc] = useState('');
 
   const myComplaints = currentUser?.role === 'citizen'
-    ? complaints.filter((c) => c.citizenId === currentUser.id || c.citizenId === 'cit-101')
+    ? complaints.filter(
+        (c) =>
+          c.citizenId === currentUser.id ||
+          (c.citizenEmail &&
+            currentUser.email &&
+            c.citizenEmail.toLowerCase() === currentUser.email.toLowerCase())
+      )
     : complaints;
 
   const citizenNotifs = notifications.filter((n) => n.forRole === 'citizen' || n.forRole === 'all');
@@ -777,7 +783,20 @@ export function CitizenPortal() {
         <div className="space-y-4">
           <h1 className="text-2xl font-bold text-[#0B1F3A]">{t.history}</h1>
           <div className="space-y-3">
-            {myComplaints.map((c) => (
+            {myComplaints.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
+                <p className="text-sm font-bold text-[#0B1F3A]">You haven&rsquo;t submitted any complaints yet.</p>
+                <p className="text-xs text-slate-500">Your personal complaint history is empty. File your first grievance to track it here.</p>
+                <button
+                  type="button"
+                  onClick={() => setTab('submit')}
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer"
+                >
+                  + {t.submitTitle}
+                </button>
+              </div>
+            ) : (
+            myComplaints.map((c) => (
               <div key={c.id} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -832,7 +851,8 @@ export function CitizenPortal() {
                   </div>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       )}

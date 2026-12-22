@@ -109,18 +109,48 @@ export function AppProvider({ children }) {
     }
   }, [departments, showToast]);
 
+  const loginCitizen = useCallback(({ email, password }) => {
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    if (!normalizedEmail) {
+      return { ok: false, error: 'Please enter your email address.' };
+    }
+    if (normalizedEmail === DEMO_USERS.citizen.email.toLowerCase()) {
+      if (password !== DEMO_USERS.citizen.password) {
+        return { ok: false, error: 'Invalid password. Please check your credentials.' };
+      }
+      setCurrentUser(DEMO_USERS.citizen);
+      showToast(`Signed in as ${DEMO_USERS.citizen.name}`);
+      return { ok: true, user: DEMO_USERS.citizen };
+    }
+    const derivedName = normalizedEmail.split('@')[0].replace(/[._-]+/g, ' ');
+    const prettyName = derivedName.replace(/\b\w/g, (ch) => ch.toUpperCase()) || 'Citizen User';
+    const user = {
+      id: `cit-${normalizedEmail}`,
+      name: prettyName,
+      email: normalizedEmail,
+      phone: '',
+      district: 'Visakhapatnam',
+      role: 'citizen',
+    };
+    setCurrentUser(user);
+    showToast(`Signed in as ${prettyName}`);
+    return { ok: true, user };
+  }, [showToast]);
+
   const registerCitizen = useCallback(({ name, email, phone, district }) => {
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    const isSatya = normalizedEmail === DEMO_USERS.citizen.email.toLowerCase();
     const newUser = {
-      id: `cit-${Date.now()}`,
+      id: isSatya ? DEMO_USERS.citizen.id : `cit-${normalizedEmail}`,
       name,
-      email,
+      email: normalizedEmail,
       phone,
       district,
       role: 'citizen',
     };
     setCurrentUser(newUser);
-    addAudit('CITIZEN_REGISTERED', email, `Registered from ${district}`, `${name} (citizen)`);
-    showToast('Citizen account created (demo session).');
+    addAudit('CITIZEN_REGISTERED', normalizedEmail, `Registered from ${district}`, `${name} (citizen)`);
+    showToast('Citizen account created.');
     return newUser;
   }, [addAudit, showToast]);
 
@@ -140,7 +170,8 @@ export function AppProvider({ children }) {
     const newComplaint = {
       id: `cmp-${Date.now()}`,
       trackingId,
-      citizenId: currentUser?.id || 'cit-101',
+      citizenId: currentUser?.id || 'guest',
+      citizenEmail: currentUser?.email || '',
       citizenName: currentUser?.name?.replace(/\s*\(Demo.*\)/, '') || payload.citizenName || 'Citizen User',
       title: payload.title || aiPackage.ai.summary,
       description: payload.description,
@@ -523,6 +554,7 @@ export function AppProvider({ children }) {
         t,
         currentUser,
         loginAsDemo,
+        loginCitizen,
         registerCitizen,
         logout,
         departments,

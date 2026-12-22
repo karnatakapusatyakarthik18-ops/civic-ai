@@ -16,9 +16,10 @@ export const createEvidenceSvg = (label, bg = '#1E3A5F', accent = '#38BDF8') => 
 
 export const DEMO_USERS = {
   citizen: {
-    id: 'cit-101',
-    name: 'Ananya Reddy (Demo Citizen)',
-    email: 'ananya.demo@civic.ai',
+    id: 'cit-satya',
+    name: 'Satya Karthik',
+    email: 'karnatakapusatya@gmail.com',
+    password: 'satya',
     phone: '+91 98765 43210',
     role: 'citizen',
     district: 'Visakhapatnam',
@@ -51,8 +52,9 @@ export const INITIAL_COMPLAINTS = [
   {
     id: 'cmp-1',
     trackingId: 'CIV-2026-10001',
-    citizenId: 'cit-101',
-    citizenName: 'Ananya Reddy',
+    citizenId: 'cit-satya',
+    citizenEmail: 'karnatakapusatya@gmail.com',
+    citizenName: 'Satya Karthik',
     title: 'Major Drainage Blockage & Wastewater Overflow',
     description: 'There is a major drainage blockage near our residential area. Wastewater is overflowing onto the road near MVP Colony Sector 4.',
     languageDetected: 'en',
@@ -88,8 +90,9 @@ export const INITIAL_COMPLAINTS = [
   {
     id: 'cmp-2',
     trackingId: 'CIV-2026-10002',
-    citizenId: 'cit-101',
-    citizenName: 'Ananya Reddy',
+    citizenId: 'cit-satya',
+    citizenEmail: 'karnatakapusatya@gmail.com',
+    citizenName: 'Satya Karthik',
     title: 'No Drinking Water Supply for Five Days',
     description: 'There has been no drinking water supply in our area for five days. Families are forced to buy water tankers.',
     languageDetected: 'en',
@@ -203,8 +206,9 @@ export const INITIAL_COMPLAINTS = [
   {
     id: 'cmp-5',
     trackingId: 'CIV-2026-10005',
-    citizenId: 'cit-101',
-    citizenName: 'Ananya Reddy',
+    citizenId: 'cit-satya',
+    citizenEmail: 'karnatakapusatya@gmail.com',
+    citizenName: 'Satya Karthik',
     title: 'Damaged Village Approach Road After Monsoon',
     description: 'Village approach road is completely damaged with mud and potholes after rain, blocking school buses and tractors.',
     languageDetected: 'en',
