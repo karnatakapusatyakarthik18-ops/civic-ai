@@ -4,6 +4,7 @@
 > *Hackathon Prototype — Clearly labelled sample data and simulated workflows. Not officially affiliated with or endorsed by any government agency.*
 
 **Live Demo:** https://satyakarthik18-civic-ai.static.hf.space
+**Live Backend API:** https://civic-ai-vcyk.onrender.com (Swagger Docs: `/docs`)
 **Hugging Face Space:** https://huggingface.co/spaces/satyakarthik18/civic-ai
 **Hackathon Pitch Script:** [DEMO_SCRIPT.md](./DEMO_SCRIPT.md)
 
