@@ -60,6 +60,19 @@ class StatusUpdateRequest(BaseModel):
     actor: str = Field(default="officer", max_length=120)
 
 
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": "CIVIC AI FastAPI Backend",
+        "version": "1.1.0",
+        "message": "Backend is live! Visit /docs for interactive API documentation or /api/health for health status.",
+        "frontend_url": "https://satyakarthik18-civic-ai.static.hf.space",
+        "docs_url": "/docs",
+        "health_url": "/api/health",
+    }
+
+
 @app.get("/api/health")
 def health_check():
     return {
