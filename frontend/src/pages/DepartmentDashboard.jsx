@@ -15,14 +15,15 @@ import {
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
-import { StatusBadge, PriorityBadge, SlaPill } from '../components/StatusBadge';
+import { StatusBadge, PriorityBadge, SlaPill, EscalationBadge } from '../components/StatusBadge';
 import { MapView } from '../components/MapView';
 import { createEvidenceSvg } from '../data/seedData';
+import { getOfficerById } from '../data/departments';
 
 export function DepartmentDashboard() {
   const { deptId } = useParams();
   const navigate = useNavigate();
-  const { departments, complaints, updateComplaintStatus, showToast } = useApp();
+  const { departments, complaints, updateComplaintStatus, simulateSlaBreach, runEscalationSweep, showToast } = useApp();
 
   const dept = departments.find((d) => d.id === deptId || d.code === deptId) || departments[1];
   const [tab, setTab] = useState('queue');
@@ -253,11 +254,14 @@ export function DepartmentDashboard() {
                         <td className="py-3 px-4 max-w-xs">
                           <div className="font-semibold text-[#0B1F3A] truncate">{c.title}</div>
                           <div className="text-slate-500 truncate">{c.category} · {c.district}</div>
-                          {c.assignedDepartmentId !== dept.id && (
-                            <span className="inline-block mt-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
-                              Secondary Coord.
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                            <EscalationBadge level={c.escalationLevel} />
+                            {c.assignedDepartmentId !== dept.id && (
+                              <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                                Secondary Coord.
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-4"><PriorityBadge priority={c.priority} /></td>
                         <td className="py-3 px-4"><StatusBadge status={c.status} /></td>
@@ -284,34 +288,54 @@ export function DepartmentDashboard() {
         )}
 
         {tab === 'escalations' && (
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h2 className="font-bold text-sm text-[#0B1F3A]">Escalated & Overdue Grievances</h2>
-            {deptComplaints.filter((c) => c.status === 'Escalated' || (!['Resolved', 'Closed'].includes(c.status) && new Date(c.slaDeadline).getTime() < Date.now())).length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-bold text-sm text-[#0B1F3A]">SLA Escalations & Higher-Authority Redirections</h2>
+                <p className="text-xs text-slate-500">Complaints not resolved within SLA are auto-redirected: Level 0 → Level 1 Supervisor → Level 2 Apex Authority.</p>
+              </div>
+              <button
+                onClick={() => runEscalationSweep(false)}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer"
+              >
+                Run Escalation Check
+              </button>
+            </div>
+            {deptComplaints.filter((c) => c.status === 'Escalated' || (c.escalationLevel || 0) > 0 || (!['Resolved', 'Closed'].includes(c.status) && new Date(c.slaDeadline).getTime() < Date.now())).length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">No overdue or escalated complaints in {dept.shortName}.</p>
             ) : (
               deptComplaints
-                .filter((c) => c.status === 'Escalated' || (!['Resolved', 'Closed'].includes(c.status) && new Date(c.slaDeadline).getTime() < Date.now()))
-                .map((c) => (
-                  <div key={c.id} className="p-4 rounded-lg bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-red-800">{c.trackingId}</span>
-                        <StatusBadge status={c.status} />
+                .filter((c) => c.status === 'Escalated' || (c.escalationLevel || 0) > 0 || (!['Resolved', 'Closed'].includes(c.status) && new Date(c.slaDeadline).getTime() < Date.now()))
+                .map((c) => {
+                  const officer = getOfficerById(departments, c.assignedDepartmentId, c.assignedOfficerId);
+                  return (
+                    <div key={c.id} className="p-4 rounded-lg bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-red-800">{c.trackingId}</span>
+                          <StatusBadge status={c.status} />
+                          <EscalationBadge level={c.escalationLevel} />
+                        </div>
+                        <div className="font-bold text-sm text-red-950 mt-0.5">{c.title}</div>
+                        <div className="text-xs text-red-800">
+                          Current Authority: <strong>{officer?.name} ({officer?.designation})</strong> · SLA: {new Date(c.slaDeadline).toLocaleString()}
+                        </div>
+                        {c.escalatedFromOfficer && (
+                          <div className="text-[11px] text-red-700 mt-0.5">Redirected from: {c.escalatedFromOfficer}</div>
+                        )}
                       </div>
-                      <div className="font-bold text-sm text-red-950 mt-0.5">{c.title}</div>
-                      <div className="text-xs text-red-800">SLA Deadline: {new Date(c.slaDeadline).toLocaleString()}</div>
+                      <button
+                        onClick={() => {
+                          setSelected(c);
+                          setTab('queue');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Open Case
+                      </button>
                     </div>
-                    <button
-                      onClick={() => {
-                        setSelected(c);
-                        setTab('queue');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-red-700 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Open Case
-                    </button>
-                  </div>
-                ))
+                  );
+                })
             )}
           </div>
         )}
@@ -385,6 +409,14 @@ export function DepartmentDashboard() {
               >
                 Mark In Progress
               </button>
+              {!['Resolved', 'Closed'].includes(activeSelected.status) && (activeSelected.escalationLevel || 0) < 2 && (
+                <button
+                  onClick={() => simulateSlaBreach(activeSelected.id)}
+                  className="px-3 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Simulate SLA Breach → Escalate
+                </button>
+              )}
             </div>
 
             {/* Mandatory Completion Evidence Upload & Resolve */}

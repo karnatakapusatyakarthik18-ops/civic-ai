@@ -36,6 +36,10 @@ export const DISTRICT_COORDS = {
   'Machilipatnam (Krishna)': [16.1809, 81.1303],
 };
 
+// Every department has a 3-tier officer escalation hierarchy:
+// level 0 = Field Officer (initial assignment)
+// level 1 = Supervisor / Domain Head (auto-redirected on 1st SLA breach)
+// level 2 = Apex / Higher Authority (auto-redirected on 2nd SLA breach)
 export const INITIAL_DEPARTMENTS = [
   {
     id: 'revenue',
@@ -49,8 +53,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Land records, land mutation, certificates, and house sites.',
     categories: ['Land records', 'Land mutation', 'Certificates', 'House sites'],
     officers: [
-      { id: 'off-rev-1', name: 'S. Venkata Rao', designation: 'Tahsildar (Demo)', code: 'REV-101', supervisor: false },
-      { id: 'off-rev-2', name: 'K. Padmavathi', designation: 'RDO Supervisor (Demo)', code: 'REV-001', supervisor: true },
+      { id: 'off-rev-1', level: 0, name: 'S. Venkata Rao', designation: 'Tahsildar (Demo)', code: 'REV-101', supervisor: false },
+      { id: 'off-rev-2', level: 1, name: 'K. Padmavathi', designation: 'RDO Supervisor (Demo)', code: 'REV-001', supervisor: true },
+      { id: 'off-rev-3', level: 2, name: 'Dr. M. Raghavendra', designation: 'District Collector / CCLA (Demo)', code: 'REV-HQ1', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -65,8 +70,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Urban roads, drainage, property tax, drinking water supply, and sanitation.',
     categories: ['Urban roads', 'Drainage', 'Property tax', 'Sanitation', 'Water supply'],
     officers: [
-      { id: 'off-maud-1', name: 'R. Kiran Kumar', designation: 'Municipal Asst. Engineer (Demo)', code: 'MAUD-204', supervisor: false },
-      { id: 'off-maud-2', name: 'M. Lakshmi Devi', designation: 'Deputy Commissioner (Demo)', code: 'MAUD-002', supervisor: true },
+      { id: 'off-maud-1', level: 0, name: 'R. Kiran Kumar', designation: 'Municipal Asst. Engineer (Demo)', code: 'MAUD-204', supervisor: false },
+      { id: 'off-maud-2', level: 1, name: 'M. Lakshmi Devi', designation: 'Deputy Commissioner (Demo)', code: 'MAUD-002', supervisor: true },
+      { id: 'off-maud-3', level: 2, name: 'S. Arvind Kumar', designation: 'Municipal Commissioner & Director (Demo)', code: 'MAUD-HQ2', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -81,8 +87,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Village sanitation, rural roads, rural water supply, and MGNREGS.',
     categories: ['Village sanitation', 'Rural roads', 'MGNREGS', 'Rural water supply'],
     officers: [
-      { id: 'off-pr-1', name: 'N. Srinivasulu', designation: 'MPDO Officer (Demo)', code: 'PR-301', supervisor: false },
-      { id: 'off-pr-2', name: 'B. Anitha', designation: 'DPO Supervisor (Demo)', code: 'PR-003', supervisor: true },
+      { id: 'off-pr-1', level: 0, name: 'N. Srinivasulu', designation: 'MPDO Officer (Demo)', code: 'PR-301', supervisor: false },
+      { id: 'off-pr-2', level: 1, name: 'B. Anitha', designation: 'DPO Supervisor (Demo)', code: 'PR-003', supervisor: true },
+      { id: 'off-pr-3', level: 2, name: 'K. Gopal Krishna', designation: 'ZPG CEO & PR Commissioner (Demo)', code: 'PR-HQ3', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -97,8 +104,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'FIR-related delays, traffic complaints, and law and order.',
     categories: ['FIR-related delays', 'Traffic complaints', 'Law and order'],
     officers: [
-      { id: 'off-pol-1', name: 'P. Ramesh Babu', designation: 'Inspector (Demo)', code: 'POL-401', supervisor: false },
-      { id: 'off-pol-2', name: 'D. Kavitha', designation: 'DSP Supervisor (Demo)', code: 'POL-004', supervisor: true },
+      { id: 'off-pol-1', level: 0, name: 'P. Ramesh Babu', designation: 'Inspector (Demo)', code: 'POL-401', supervisor: false },
+      { id: 'off-pol-2', level: 1, name: 'D. Kavitha', designation: 'DSP Supervisor (Demo)', code: 'POL-004', supervisor: true },
+      { id: 'off-pol-3', level: 2, name: 'V. Harsha Vardhan', designation: 'Superintendent of Police (Demo)', code: 'POL-HQ4', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -113,8 +121,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'APEPDCL / APSPDCL power cuts, electricity billing, and new meters.',
     categories: ['APEPDCL / APSPDCL', 'Power cuts', 'Electricity billing', 'New meters'],
     officers: [
-      { id: 'off-en-1', name: 'V. Prasad', designation: 'Asst. Electrical Engineer (Demo)', code: 'ENE-501', supervisor: false },
-      { id: 'off-en-2', name: 'G. Sujatha', designation: 'Divisional Engineer (Demo)', code: 'ENE-005', supervisor: true },
+      { id: 'off-en-1', level: 0, name: 'V. Prasad', designation: 'Asst. Electrical Engineer (Demo)', code: 'ENE-501', supervisor: false },
+      { id: 'off-en-2', level: 1, name: 'G. Sujatha', designation: 'Divisional Engineer (Demo)', code: 'ENE-005', supervisor: true },
+      { id: 'off-en-3', level: 2, name: 'R. Subramanian', designation: 'Superintending Engineer / DISCOM Head (Demo)', code: 'ENE-HQ5', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -129,8 +138,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Government hospitals, Aarogyasri, and hospital sanitation.',
     categories: ['Government hospitals', 'Aarogyasri', 'Hospital sanitation'],
     officers: [
-      { id: 'off-hl-1', name: 'Dr. A. Madhavi', designation: 'Medical Superintendent (Demo)', code: 'HLT-601', supervisor: false },
-      { id: 'off-hl-2', name: 'Dr. T. Rajesh', designation: 'DMHO Supervisor (Demo)', code: 'HLT-006', supervisor: true },
+      { id: 'off-hl-1', level: 0, name: 'Dr. A. Madhavi', designation: 'Medical Superintendent (Demo)', code: 'HLT-601', supervisor: false },
+      { id: 'off-hl-2', level: 1, name: 'Dr. T. Rajesh', designation: 'DMHO Supervisor (Demo)', code: 'HLT-006', supervisor: true },
+      { id: 'off-hl-3', level: 2, name: 'Dr. K. Sailaja', designation: 'Director of Health & Family Welfare (Demo)', code: 'HLT-HQ6', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -145,8 +155,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Government school facilities, teacher-related complaints, and midday meals.',
     categories: ['Government school facilities', 'Teacher-related complaints', 'Midday meals'],
     officers: [
-      { id: 'off-edu-1', name: 'C. Narayana', designation: 'MEO Officer (Demo)', code: 'EDU-701', supervisor: false },
-      { id: 'off-edu-2', name: 'S. Bharathi', designation: 'DEO Supervisor (Demo)', code: 'EDU-007', supervisor: true },
+      { id: 'off-edu-1', level: 0, name: 'C. Narayana', designation: 'MEO Officer (Demo)', code: 'EDU-701', supervisor: false },
+      { id: 'off-edu-2', level: 1, name: 'S. Bharathi', designation: 'DEO Supervisor (Demo)', code: 'EDU-007', supervisor: true },
+      { id: 'off-edu-3', level: 2, name: 'P. Venkateswarlu', designation: 'Commissioner of School Education (Demo)', code: 'EDU-HQ7', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -161,8 +172,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Ration cards, PDS distribution, and ration shop complaints.',
     categories: ['Ration cards', 'PDS distribution', 'Ration shop complaints'],
     officers: [
-      { id: 'off-cs-1', name: 'K. Murali', designation: 'CSO Inspector (Demo)', code: 'CS-801', supervisor: false },
-      { id: 'off-cs-2', name: 'L. Radhika', designation: 'Joint Collector Office (Demo)', code: 'CS-008', supervisor: true },
+      { id: 'off-cs-1', level: 0, name: 'K. Murali', designation: 'CSO Inspector (Demo)', code: 'CS-801', supervisor: false },
+      { id: 'off-cs-2', level: 1, name: 'L. Radhika', designation: 'Joint Collector (CS) (Demo)', code: 'CS-008', supervisor: true },
+      { id: 'off-cs-3', level: 2, name: 'A. Nagaraju', designation: 'Commissioner of Civil Supplies (Demo)', code: 'CS-HQ8', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -177,8 +189,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Scholarships, hostels, and welfare pensions.',
     categories: ['Scholarships', 'Hostels', 'Welfare pensions'],
     officers: [
-      { id: 'off-sw-1', name: 'M. Jagadeesh', designation: 'ASWO Officer (Demo)', code: 'SW-901', supervisor: false },
-      { id: 'off-sw-2', name: 'P. Swathi', designation: 'DSWO Supervisor (Demo)', code: 'SW-009', supervisor: true },
+      { id: 'off-sw-1', level: 0, name: 'M. Jagadeesh', designation: 'ASWO Officer (Demo)', code: 'SW-901', supervisor: false },
+      { id: 'off-sw-2', level: 1, name: 'P. Swathi', designation: 'DSWO Supervisor (Demo)', code: 'SW-009', supervisor: true },
+      { id: 'off-sw-3', level: 2, name: 'T. Bharadwaj', designation: 'Director of Social Welfare (Demo)', code: 'SW-HQ9', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -193,8 +206,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Irrigation, canals, and water-resource complaints.',
     categories: ['Irrigation', 'Canals', 'Water-resource complaints'],
     officers: [
-      { id: 'off-wr-1', name: 'Y. Subba Rao', designation: 'Irrigation AE (Demo)', code: 'WR-1001', supervisor: false },
-      { id: 'off-wr-2', name: 'R. Vasudha', designation: 'Executive Engineer (Demo)', code: 'WR-010', supervisor: true },
+      { id: 'off-wr-1', level: 0, name: 'Y. Subba Rao', designation: 'Irrigation AE (Demo)', code: 'WR-1001', supervisor: false },
+      { id: 'off-wr-2', level: 1, name: 'R. Vasudha', designation: 'Executive Engineer (Demo)', code: 'WR-010', supervisor: true },
+      { id: 'off-wr-3', level: 2, name: 'N. Prabhakar', designation: 'Chief Engineer (Irrigation) (Demo)', code: 'WR-HQ10', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -209,8 +223,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'State highways, RTO services, and driving licences.',
     categories: ['State highways', 'RTO services', 'Driving licences'],
     officers: [
-      { id: 'off-rb-1', name: 'G. Harish', designation: 'R&B Asst. Engineer (Demo)', code: 'RB-1101', supervisor: false },
-      { id: 'off-rb-2', name: 'J. Indira', designation: 'Superintending Engineer (Demo)', code: 'RB-011', supervisor: true },
+      { id: 'off-rb-1', level: 0, name: 'G. Harish', designation: 'R&B Asst. Engineer (Demo)', code: 'RB-1101', supervisor: false },
+      { id: 'off-rb-2', level: 1, name: 'J. Indira', designation: 'Superintending Engineer (Demo)', code: 'RB-011', supervisor: true },
+      { id: 'off-rb-3', level: 2, name: 'S. Rama Krishna', designation: 'Engineer-in-Chief (R&B) (Demo)', code: 'RB-HQ11', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -225,8 +240,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Government housing schemes and construction subsidies.',
     categories: ['Government housing schemes', 'Construction subsidies'],
     officers: [
-      { id: 'off-hs-1', name: 'B. Satish', designation: 'Housing AE (Demo)', code: 'HS-1201', supervisor: false },
-      { id: 'off-hs-2', name: 'N. Aruna', designation: 'Project Director (Demo)', code: 'HS-012', supervisor: true },
+      { id: 'off-hs-1', level: 0, name: 'B. Satish', designation: 'Housing AE (Demo)', code: 'HS-1201', supervisor: false },
+      { id: 'off-hs-2', level: 1, name: 'N. Aruna', designation: 'Project Director (Demo)', code: 'HS-012', supervisor: true },
+      { id: 'off-hs-3', level: 2, name: 'M. Sudhakar', designation: 'MD, State Housing Corp (Demo)', code: 'HS-HQ12', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -241,8 +257,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Crop insurance, input subsidies, and Rythu Bharosa.',
     categories: ['Crop insurance', 'Input subsidies', 'Rythu Bharosa'],
     officers: [
-      { id: 'off-ag-1', name: 'T. Chandra Sekhar', designation: 'Mandal Agri Officer (Demo)', code: 'AG-1301', supervisor: false },
-      { id: 'off-ag-2', name: 'K. Vijayalakshmi', designation: 'District Agri Officer (Demo)', code: 'AG-013', supervisor: true },
+      { id: 'off-ag-1', level: 0, name: 'T. Chandra Sekhar', designation: 'Mandal Agri Officer (Demo)', code: 'AG-1301', supervisor: false },
+      { id: 'off-ag-2', level: 1, name: 'K. Vijayalakshmi', designation: 'District Agri Officer (Demo)', code: 'AG-013', supervisor: true },
+      { id: 'off-ag-3', level: 2, name: 'Dr. B. Rajendra', designation: 'Commissioner of Agriculture (Demo)', code: 'AG-HQ13', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -257,8 +274,9 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Secretariat service delivery and volunteer-related service issues.',
     categories: ['Secretariat service delivery', 'Volunteer-related service issues'],
     officers: [
-      { id: 'off-gs-1', name: 'S. Pavani', designation: 'Digital Assistant (Demo)', code: 'GS-1401', supervisor: false },
-      { id: 'off-gs-2', name: 'M. Krishna Murthy', designation: 'GSWS Coordinator (Demo)', code: 'GS-014', supervisor: true },
+      { id: 'off-gs-1', level: 0, name: 'S. Pavani', designation: 'Digital Assistant (Demo)', code: 'GS-1401', supervisor: false },
+      { id: 'off-gs-2', level: 1, name: 'M. Krishna Murthy', designation: 'GSWS Coordinator (Demo)', code: 'GS-014', supervisor: true },
+      { id: 'off-gs-3', level: 2, name: 'V. Anuradha', designation: 'Director, GSWS Department (Demo)', code: 'GS-HQ14', supervisor: true, higherAuthority: true },
     ],
   },
   {
@@ -273,11 +291,23 @@ export const INITIAL_DEPARTMENTS = [
     description: 'Temple administration, community welfare schemes, Tribal and BC welfare services.',
     categories: ['Temple administration', 'Community welfare schemes', 'Tribal and BC welfare services'],
     officers: [
-      { id: 'off-ew-1', name: 'P. Ravi Teja', designation: 'Welfare Officer (Demo)', code: 'EW-1501', supervisor: false },
-      { id: 'off-ew-2', name: 'D. Saraswathi', designation: 'Dy. Commissioner (Demo)', code: 'EW-015', supervisor: true },
+      { id: 'off-ew-1', level: 0, name: 'P. Ravi Teja', designation: 'Welfare Officer (Demo)', code: 'EW-1501', supervisor: false },
+      { id: 'off-ew-2', level: 1, name: 'D. Saraswathi', designation: 'Dy. Commissioner (Demo)', code: 'EW-015', supervisor: true },
+      { id: 'off-ew-3', level: 2, name: 'G. Venkat Reddy', designation: 'Principal Commissioner (Demo)', code: 'EW-HQ15', supervisor: true, higherAuthority: true },
     ],
   },
 ];
 
 export const getDepartmentById = (departments, id) =>
   departments.find((d) => d.id === id || d.code === id) || departments[0];
+
+export const getOfficerById = (departments, deptId, officerId) => {
+  const dept = getDepartmentById(departments, deptId);
+  return dept?.officers?.find((o) => o.id === officerId) || dept?.officers?.[0] || null;
+};
+
+export const getEscalationLevelLabel = (level) => {
+  if (level >= 2) return 'Level 2: Apex Authority';
+  if (level === 1) return 'Level 1: Supervisor';
+  return 'Level 0: Field Officer';
+};

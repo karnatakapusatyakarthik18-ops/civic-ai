@@ -48,3 +48,19 @@ export function SlaPill({ deadline, status }) {
   }
   return <span className="text-xs font-medium text-slate-600 whitespace-nowrap">{diffHrs}h left</span>;
 }
+
+export function EscalationBadge({ level = 0 }) {
+  if (!level || level <= 0) return null;
+  if (level >= 2) {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-red-700 text-white border border-red-800 whitespace-nowrap">
+        L2 · Apex Authority
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 whitespace-nowrap">
+      L1 · Supervisor
+    </span>
+  );
+}

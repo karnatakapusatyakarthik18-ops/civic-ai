@@ -23,7 +23,8 @@ import {
 } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
-import { StatusBadge, PriorityBadge, SlaPill } from '../components/StatusBadge';
+import { StatusBadge, PriorityBadge, SlaPill, EscalationBadge } from '../components/StatusBadge';
+import { getOfficerById } from '../data/departments';
 
 const PIE_COLORS = ['#1D4ED8', '#D97706', '#15803D', '#DC2626', '#6D28D9'];
 
@@ -121,7 +122,7 @@ export function SuperAdminDashboard() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={runEscalationSweep}
+              onClick={() => runEscalationSweep(false)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer"
             >
               <ShieldAlert className="w-3.5 h-3.5" /> Run SLA Escalation Check
@@ -210,26 +211,35 @@ export function SuperAdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredComplaints.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50">
-                      <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">{c.trackingId}</td>
-                      <td className="py-3 px-4 max-w-xs truncate font-medium text-[#0B1F3A]">{c.title}</td>
-                      <td className="py-3 px-4"><PriorityBadge priority={c.priority} /></td>
-                      <td className="py-3 px-4"><StatusBadge status={c.status} /></td>
-                      <td className="py-3 px-4"><SlaPill deadline={c.slaDeadline} status={c.status} /></td>
-                      <td className="py-3 px-4">
-                        <select
-                          value={c.assignedDepartmentId}
-                          onChange={(e) => reassignComplaint(c.id, e.target.value)}
-                          className="border border-slate-300 rounded px-2 py-1 text-xs bg-white font-medium"
-                        >
-                          {departments.map((d) => (
-                            <option key={d.id} value={d.id}>{d.shortName}</option>
-                          ))}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredComplaints.map((c) => {
+                    const officer = getOfficerById(departments, c.assignedDepartmentId, c.assignedOfficerId);
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50">
+                        <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">{c.trackingId}</td>
+                        <td className="py-3 px-4 max-w-xs">
+                          <div className="truncate font-medium text-[#0B1F3A]">{c.title}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                            <span>{officer?.name || 'Unassigned'}</span>
+                            <EscalationBadge level={c.escalationLevel} />
+                          </div>
+                        </td>
+                        <td className="py-3 px-4"><PriorityBadge priority={c.priority} /></td>
+                        <td className="py-3 px-4"><StatusBadge status={c.status} /></td>
+                        <td className="py-3 px-4"><SlaPill deadline={c.slaDeadline} status={c.status} /></td>
+                        <td className="py-3 px-4">
+                          <select
+                            value={c.assignedDepartmentId}
+                            onChange={(e) => reassignComplaint(c.id, e.target.value)}
+                            className="border border-slate-300 rounded px-2 py-1 text-xs bg-white font-medium"
+                          >
+                            {departments.map((d) => (
+                              <option key={d.id} value={d.id}>{d.shortName}</option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

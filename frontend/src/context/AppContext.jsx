@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { INITIAL_DEPARTMENTS } from '../data/departments';
+import { useEffect, useState, useCallback, createContext, useContext } from 'react';
+import { INITIAL_DEPARTMENTS, getDepartmentById } from '../data/departments';
 import {
   DEMO_USERS,
   INITIAL_AUDIT_LOGS,
@@ -155,6 +155,8 @@ export function AppProvider({ children }) {
       suggestedDepartmentId: aiPackage.ai.department_code,
       assignedDepartmentId: deptId,
       assignedOfficerId: officerId,
+      escalationLevel: 0,
+      escalations: [],
       secondaryDepartmentIds: aiPackage.routing.secondary_departments || [],
       priority: aiPackage.ai.priority,
       isEmergency: aiPackage.ai.is_emergency,
@@ -317,29 +319,147 @@ export function AppProvider({ children }) {
     showToast(`Added category "${trimmed}"`);
   }, [addAudit, showToast]);
 
-  const runEscalationSweep = useCallback(() => {
+  const runEscalationSweep = useCallback((silent = false) => {
     let escalatedCount = 0;
     const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+
     setComplaints((prev) =>
       prev.map((c) => {
-        if (['Resolved', 'Closed', 'Escalated'].includes(c.status)) return c;
-        if (new Date(c.slaDeadline).getTime() < now) {
-          escalatedCount += 1;
-          addAudit('AUTO_ESCALATION', c.trackingId, 'Escalated to department supervisor due to SLA breach.');
-          return {
-            ...c,
-            status: 'Escalated',
-            history: [
-              ...c.history,
-              { status: 'Escalated', actor: 'Auto-SLA Monitor', time: new Date().toISOString(), remarks: 'SLA deadline exceeded. Escalated to supervisor.' },
-            ],
-          };
+        if (['Resolved', 'Closed'].includes(c.status)) return c;
+        if (new Date(c.slaDeadline).getTime() >= now) return c;
+
+        const dept = getDepartmentById(departments, c.assignedDepartmentId);
+        const hierarchy = dept?.officers || [];
+        const currentLevel = Number(c.escalationLevel || 0);
+
+        if (hierarchy.length === 0 || currentLevel >= hierarchy.length - 1) {
+          return c;
         }
-        return c;
+
+        const nextLevel = currentLevel + 1;
+        const prevOfficer = hierarchy[currentLevel] || hierarchy[0];
+        const nextOfficer = hierarchy[nextLevel];
+        escalatedCount += 1;
+
+        const newDeadline = new Date(now + 12 * 3600 * 1000).toISOString();
+        const reason = `SLA deadline missed. Auto-redirected from ${prevOfficer.name} to Level ${nextLevel} Higher Authority: ${nextOfficer.name} (${nextOfficer.designation}).`;
+
+        addAudit('AUTO_ESCALATION_REDIRECT', c.trackingId, reason, 'Auto-SLA Escalation Engine');
+        addNotification(
+          `${c.trackingId} Redirected to Higher Authority`,
+          `Unresolved within SLA. Reassigned to ${nextOfficer.name} (${nextOfficer.designation}) in ${dept.shortName}.`,
+          'all'
+        );
+
+        return {
+          ...c,
+          status: 'Escalated',
+          escalationLevel: nextLevel,
+          assignedOfficerId: nextOfficer.id,
+          escalatedFromOfficer: `${prevOfficer.name} (${prevOfficer.designation})`,
+          escalatedToOfficer: `${nextOfficer.name} (${nextOfficer.designation})`,
+          escalatedAt: nowIso,
+          slaDeadline: newDeadline,
+          escalations: [
+            ...(c.escalations || []),
+            {
+              level: nextLevel,
+              from: `${prevOfficer.name} (${prevOfficer.designation})`,
+              to: `${nextOfficer.name} (${nextOfficer.designation})`,
+              reason: `SLA breached at Level ${currentLevel}. Redirected to higher authority.`,
+              time: nowIso,
+            },
+          ],
+          history: [
+            ...c.history,
+            {
+              status: 'Escalated',
+              actor: 'Auto-SLA Escalation Engine',
+              time: nowIso,
+              remarks: reason,
+            },
+          ],
+        };
       })
     );
-    showToast(escalatedCount > 0 ? `${escalatedCount} overdue complaint(s) escalated.` : 'No new SLA breaches found.', escalatedCount > 0 ? 'warning' : 'info');
-  }, [addAudit, showToast]);
+
+    if (!silent) {
+      showToast(
+        escalatedCount > 0
+          ? `${escalatedCount} overdue complaint(s) redirected to higher authority!`
+          : 'No new SLA breaches found.',
+        escalatedCount > 0 ? 'warning' : 'info'
+      );
+    }
+    return escalatedCount;
+  }, [departments, addAudit, addNotification, showToast]);
+
+  const simulateSlaBreach = useCallback((complaintId) => {
+    const expired = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+    const nowIso = new Date().toISOString();
+    setComplaints((prev) =>
+      prev.map((c) => {
+        if (c.id !== complaintId && c.trackingId !== complaintId) return c;
+        if (['Resolved', 'Closed'].includes(c.status)) return c;
+        const dept = getDepartmentById(departments, c.assignedDepartmentId);
+        const hierarchy = dept?.officers || [];
+        const currentLevel = Number(c.escalationLevel || 0);
+        if (hierarchy.length === 0 || currentLevel >= hierarchy.length - 1) return { ...c, slaDeadline: expired };
+
+        const nextLevel = currentLevel + 1;
+        const prevOfficer = hierarchy[currentLevel] || hierarchy[0];
+        const nextOfficer = hierarchy[nextLevel];
+        const reason = `SLA time expired. Auto-redirected from ${prevOfficer.name} to Level ${nextLevel} Higher Authority: ${nextOfficer.name} (${nextOfficer.designation}).`;
+
+        addAudit('AUTO_ESCALATION_REDIRECT', c.trackingId, reason, 'Auto-SLA Escalation Engine');
+        addNotification(
+          `${c.trackingId} Escalated to ${nextOfficer.name}`,
+          `SLA breached in ${dept.shortName}. Redirected to Level ${nextLevel} (${nextOfficer.designation}).`,
+          'all'
+        );
+
+        return {
+          ...c,
+          status: 'Escalated',
+          escalationLevel: nextLevel,
+          assignedOfficerId: nextOfficer.id,
+          escalatedFromOfficer: `${prevOfficer.name} (${prevOfficer.designation})`,
+          escalatedToOfficer: `${nextOfficer.name} (${nextOfficer.designation})`,
+          escalatedAt: nowIso,
+          slaDeadline: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
+          escalations: [
+            ...(c.escalations || []),
+            {
+              level: nextLevel,
+              from: `${prevOfficer.name} (${prevOfficer.designation})`,
+              to: `${nextOfficer.name} (${nextOfficer.designation})`,
+              reason: `SLA deadline expired at Level ${currentLevel}. Redirected to higher authority.`,
+              time: nowIso,
+            },
+          ],
+          history: [
+            ...c.history,
+            {
+              status: 'Escalated',
+              actor: 'Auto-SLA Escalation Engine',
+              time: nowIso,
+              remarks: reason,
+            },
+          ],
+        };
+      })
+    );
+    showToast('SLA breached! Complaint redirected to higher authority.', 'warning');
+  }, [departments, addAudit, addNotification, showToast]);
+
+  // Automatic background SLA monitor: checks every 30s for overdue unresolved complaints
+  useEffect(() => {
+    const timer = setInterval(() => {
+      runEscalationSweep(true);
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [runEscalationSweep]);
 
   const addSuggestion = useCallback((payload) => {
     const item = {
@@ -420,6 +540,7 @@ export function AppProvider({ children }) {
         updateDepartmentSla,
         addDepartmentCategory,
         runEscalationSweep,
+        simulateSlaBreach,
         addSuggestion,
         markNotificationsRead,
         updateEmergencyIncident,

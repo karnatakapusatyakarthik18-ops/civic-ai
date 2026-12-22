@@ -3,8 +3,9 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Search, MapPin, Clock, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/Layout';
-import { StatusBadge, PriorityBadge, SlaPill } from '../components/StatusBadge';
+import { StatusBadge, PriorityBadge, SlaPill, EscalationBadge } from '../components/StatusBadge';
 import { MapView } from '../components/MapView';
+import { getOfficerById } from '../data/departments';
 
 export function TrackPage() {
   const { id } = useParams();
@@ -17,6 +18,7 @@ export function TrackPage() {
     : null;
 
   const dept = found ? departments.find((d) => d.id === found.assignedDepartmentId) : null;
+  const officer = found ? getOfficerById(departments, found.assignedDepartmentId, found.assignedOfficerId) : null;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -80,11 +82,12 @@ export function TrackPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
                   <span className="font-mono text-sm font-bold text-blue-700">{found.trackingId}</span>
                   <StatusBadge status={found.status} />
                   <PriorityBadge priority={found.priority} />
                   <SlaPill deadline={found.slaDeadline} status={found.status} />
+                  <EscalationBadge level={found.escalationLevel} />
                 </div>
                 <h2 className="text-xl font-bold text-[#0B1F3A]">{found.title}</h2>
                 <p className="text-sm text-slate-600 mt-1">{found.description}</p>
@@ -92,7 +95,8 @@ export function TrackPage() {
               <div className="text-right text-xs text-slate-500">
                 <div className="font-semibold text-slate-800">{dept?.name}</div>
                 <div>{found.category} · {found.subcategory}</div>
-                <div className="mt-1">AI Confidence: <strong className="text-blue-700">{Math.round(found.aiConfidence * 100)}%</strong></div>
+                {officer && <div className="mt-1 text-slate-700">Officer: <strong>{officer.name}</strong> ({officer.designation})</div>}
+                <div className="mt-0.5">AI Confidence: <strong className="text-blue-700">{Math.round(found.aiConfidence * 100)}%</strong></div>
               </div>
             </div>
 

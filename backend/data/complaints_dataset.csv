@@ -1,0 +1,80 @@
+text,department,category,subcategory,priority,jurisdiction
+"No update on my land mutation application for three months at tahsildar office",revenue,Land Records,Land mutation,Medium,both
+"Error in pattadar passbook and survey number in meebhoomi land records",revenue,Land Records,Land records,Medium,both
+"Delay in issuing caste and income certificate from revenue office",revenue,Certificates,Certificates,Medium,both
+"My house site patta allotment has not been registered yet",revenue,House Sites,House sites,High,both
+"Illegal encroachment on government poramboke land in our survey number",revenue,Land Records,Land records,High,both
+"Family member certificate and residence certificate application pending",revenue,Certificates,Certificates,Low,both
+"There is a major drainage blockage near our residential area and wastewater is overflowing onto the road",maud,Drainage,Drainage,High,urban
+"Sewer manhole is broken and overflowing foul water near the main market",maud,Drainage,Drainage,High,urban
+"There has been no drinking water supply in our municipal ward for five days",maud,Water Supply,Drinking water interruption,High,urban
+"Deep potholes on the urban colony road causing accidents every morning",maud,Urban Roads,Urban roads,High,urban
+"Garbage has not been collected in our street for a week creating bad smell",maud,Sanitation,Sanitation,Medium,urban
+"Online property tax assessment doubled without prior notice",maud,Property Tax,Property tax,Low,urban
+"Municipal street lights are not working on the main residential avenue",maud,Sanitation,Sanitation,Medium,urban
+"Stormwater drain collapsed during heavy rains flooding city apartments",maud,Drainage,Drainage,Critical,urban
+"Village approach road is completely damaged with mud and potholes after rain",panchayat_raj,Rural Roads,Rural roads,High,rural
+"MGNREGS wage payment has not been credited for the past four weeks",panchayat_raj,MGNREGS,MGNREGS,Medium,rural
+"Open drainage and garbage dump near village panchayat school",panchayat_raj,Village Sanitation,Village sanitation,Medium,rural
+"Hand pump and rural drinking water overhead tank not working in our village",panchayat_raj,Village Sanitation,Village sanitation,High,rural
+"No rural sanitation workers cleaning village lanes for ten days",panchayat_raj,Village Sanitation,Village sanitation,Medium,rural
+"Gram panchayat culvert broken cutting off tractor access to farms",panchayat_raj,Rural Roads,Rural roads,High,rural
+"Station house officer is delaying registration of FIR for stolen motorcycle",police,FIR & Investigation,FIR-related delays,High,both
+"Traffic signal at junction is out of order causing severe congestion and accidents",police,Traffic,Traffic complaints,High,urban
+"Noise pollution and late night nuisance threatening law and order in our lane",police,Law and Order,Law and order,Medium,both
+"Rash driving and illegal parking blocking emergency ambulance route",police,Traffic,Traffic complaints,High,urban
+"Online cyber fraud complaint follow up pending at police station",police,FIR & Investigation,FIR-related delays,High,both
+"Frequent unscheduled power cuts lasting six hours every evening in APEPDCL zone",energy,Power Supply,Power cuts,High,both
+"Abnormal electricity bill received three times higher than normal meter reading",energy,Billing,Electricity billing,Medium,both
+"Sparking transformer and fallen live electric wire near footpath",energy,Power Supply,Power cuts,Critical,both
+"Applied for new domestic electricity meter connection two months ago no update",energy,New Connections,New meters,Low,both
+"Low voltage fluctuations damaging household appliances in APSPDCL feeder area",energy,Power Supply,Power cuts,Medium,both
+"Fire broke out near electric pole and dry bushes spreading quickly",energy,Power Supply,Power cuts,Critical,both
+"Government hospital emergency ward has no duty doctor at night",health,Government Hospitals,Government hospitals,Critical,both
+"Aarogyasri health card pre authorization rejected unfairly for surgery",health,Aarogyasri,Aarogyasri,High,both
+"Toilets and maternity ward inside PHC are extremely unhygienic and dirty",health,Hospital Sanitation,Hospital sanitation,High,both
+"Essential medicines out of stock at government community health centre",health,Government Hospitals,Government hospitals,High,both
+"Ambulance response took over an hour for road accident patient",health,Government Hospitals,Government hospitals,Critical,both
+"Midday meal served at government high school is poorly cooked and lacks hygiene",school_edu,Midday Meals,Midday meals,High,both
+"No drinking water or working toilets for girl students in ZP school",school_edu,School Facilities,Government school facilities,High,both
+"Mathematics teacher post vacant for six months affecting board exam students",school_edu,Staff & Teachers,Teacher-related complaints,Medium,both
+"Ceiling plaster falling inside primary school classroom during lessons",school_edu,School Facilities,Government school facilities,Critical,both
+"Shortage of textbooks and uniforms in government elementary school",school_edu,School Facilities,Government school facilities,Low,both
+"Ration dealer is giving less rice weight than allotted PDS quota",civil_supplies,PDS Distribution,PDS distribution,High,both
+"New rice ration card application stuck for months without approval",civil_supplies,Ration Cards,Ration cards,Medium,both
+"Fair price ration shop remains closed during scheduled distribution hours",civil_supplies,Ration Shop,Ration shop complaints,Medium,both
+"Poor quality grains with stones supplied through PDS ration shop",civil_supplies,PDS Distribution,PDS distribution,High,both
+"Name correction in family ration card not reflected in ePOS machine",civil_supplies,Ration Cards,Ration cards,Low,both
+"Post matric scholarship reimbursement has not been credited to student account",social_welfare,Scholarships,Scholarships,Medium,both
+"BC and SC welfare hostel food quality and water supply are very poor",social_welfare,Hostels,Hostels,High,both
+"Old age welfare pension stopped abruptly without any verification notice",social_welfare,Welfare Pensions,Welfare pensions,High,both
+"Disabled pension renewal delayed at social welfare department office",social_welfare,Welfare Pensions,Welfare pensions,High,both
+"Welfare hostel building roof is leaking during monsoon rains",social_welfare,Hostels,Hostels,High,both
+"Irrigation canal breach flooding standing paddy fields near village",water_resources,Canals,Canals,Critical,rural
+"Desilting not done in main irrigation canal blocking water to tail end farms",water_resources,Irrigation,Irrigation,High,rural
+"Sluice gate valve leaking heavily wasting reservoir water",water_resources,Water Resources,Water-resource complaints,Medium,rural
+"Flooding near river embankment threatening nearby low lying houses",water_resources,Canals,Canals,Critical,both
+"Check dam damaged and unable to store rainwater for summer irrigation",water_resources,Irrigation,Irrigation,High,rural
+"Huge crater and damaged asphalt on state highway near toll plaza",transport_rb,State Highways,State highways,High,state
+"Driving licence renewal delayed even after passing test at RTO office",transport_rb,Driving Licences,Driving licences,Low,state
+"RC transfer and vehicle fitness certificate pending at RTO counter",transport_rb,RTO Services,RTO services,Medium,state
+"State highway bridge railing broken creating fatal accident hazard",transport_rb,State Highways,State highways,Critical,state
+"Unmarked speed breakers on R&B highway causing vehicle crashes at night",transport_rb,State Highways,State highways,High,state
+"Government housing scheme second installment subsidy not released",housing,Construction Subsidies,Construction subsidies,Medium,both
+"Sanctioned house colony lacks basic approach road and electricity poles",housing,Housing Schemes,Government housing schemes,Medium,both
+"Housing site beneficiary list discrepancy needs verification",housing,Housing Schemes,Government housing schemes,Low,both
+"Incomplete house construction under state housing project stalled by contractor",housing,Housing Schemes,Government housing schemes,Medium,both
+"Rythu Bharosa investment support amount not credited to farmer bank account",agriculture,Rythu Bharosa,Rythu Bharosa,High,rural
+"Crop insurance claim rejected despite total flood damage to cotton crop",agriculture,Crop Insurance,Crop insurance,High,rural
+"Fertilizer and seed input subsidy delayed at Rythu Bharosa Kendra",agriculture,Input Subsidies,Input subsidies,Medium,rural
+"Pest attack advisory and subsidized pesticide unavailable for chilli farmers",agriculture,Input Subsidies,Input subsidies,Medium,rural
+"Ward sachivalayam counter closed during morning working hours no staff present",gsws,Secretariat Service,Secretariat service delivery,Medium,both
+"Village volunteer not delivering pension and welfare documents on time",gsws,Volunteer Issues,Volunteer-related service issues,Medium,both
+"GSWS portal biometric authentication failing repeatedly for senior citizens",gsws,Secretariat Service,Secretariat service delivery,Medium,both
+"Delay in forwarding applications submitted at grama sachivalayam desk",gsws,Secretariat Service,Secretariat service delivery,Low,both
+"Temple administration funds and sanitation inside endowments shrine neglected",endowments_welfare,Temple Administration,Temple administration,Medium,both
+"Tribal welfare ashram school lacks proper bedding and solar lighting",endowments_welfare,Tribal Welfare,Tribal and BC welfare services,High,rural
+"BC welfare corporation self employment loan subsidy not disbursed",endowments_welfare,BC Welfare,Community welfare schemes,Medium,both
+"Encroachment on temple endowment land needs immediate survey and protection",endowments_welfare,Temple Administration,Temple administration,High,both
+"Major building collapse at old commercial complex people may be trapped",maud,Infrastructure Hazard,Urban roads,Critical,urban
+"Fire hazard reported inside congested market godown with heavy smoke",police,Law and Order,Law and order,Critical,urban
