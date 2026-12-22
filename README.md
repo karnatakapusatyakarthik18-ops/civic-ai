@@ -3,6 +3,10 @@
 > **Every Voice Matters. Every Complaint Counts.**
 > *Hackathon Prototype — Clearly labelled sample data and simulated workflows. Not officially affiliated with or endorsed by any government agency.*
 
+**Live Demo:** https://satyakarthik18-civic-ai.static.hf.space
+**Hugging Face Space:** https://huggingface.co/spaces/satyakarthik18/civic-ai
+**Hackathon Pitch Script:** [DEMO_SCRIPT.md](./DEMO_SCRIPT.md)
+
 ## Architecture Overview
 
 - **`frontend/`** — React 18, Vite, Tailwind CSS v4, React Router, Recharts, Leaflet + OpenStreetMap
@@ -57,6 +61,20 @@ uvicorn main:app --reload --port 8000
 
 ## Deployment
 
-- **Frontend (Vercel)**: Set Root Directory to `frontend`, Build Command `npm run build`, Output Directory `dist`, env var `VITE_API_URL`.
-- **Backend (Render)**: Set Root Directory to `backend`, Build Command `pip install -r requirements.txt && python ml/train.py`, Start Command `uvicorn main:app --host 0.0.0.0 --port $PORT`.
-- **Database (Supabase)**: Run `supabase/schema.sql` in the Supabase SQL Editor and configure Storage bucket `evidence-photos`.
+### Current Live Frontend (Hugging Face Static Space)
+- Live URL: `https://satyakarthik18-civic-ai.static.hf.space`
+- Space: `https://huggingface.co/spaces/satyakarthik18/civic-ai`
+- Runs standalone in the browser with the built-in TF-IDF Naive Bayes ML fallback engine.
+
+### Persistent Backend & Database (Production Upgrade)
+1. **Database (Supabase PostgreSQL):**
+   - Create a free project at [supabase.com](https://supabase.com).
+   - Open **SQL Editor** → paste and run [`supabase/schema.sql`](./supabase/schema.sql) (creates 16 normalized tables, indexes, RLS policies, roles, and all 15 AP departments).
+   - Create a Storage bucket named `evidence-photos` for uploaded/live-captured images.
+2. **Backend API (Railway / Koyeb / Render):**
+   - Connect `karnatakapusatyakarthik18-ops/civic-ai` with **Root Directory:** `backend`.
+   - **Build Command:** `pip install -r requirements.txt && python ml/train.py`
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Environment Variables:** `CORS_ORIGINS=https://satyakarthik18-civic-ai.static.hf.space` (plus `SUPABASE_URL` / `SUPABASE_KEY` when connected).
+3. **Link Frontend to Live API:**
+   - Rebuild `frontend/` with `VITE_API_URL=https://<your-backend-url>` and upload the updated `dist/` (or deploy `frontend/` on **Vercel** with `VITE_API_URL`).
