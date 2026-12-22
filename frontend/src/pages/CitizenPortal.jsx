@@ -85,7 +85,14 @@ export function CitizenPortal() {
       )
     : complaints;
 
-  const citizenNotifs = notifications.filter((n) => n.forRole === 'citizen' || n.forRole === 'all');
+  const citizenNotifs = currentUser?.role === 'citizen'
+    ? notifications.filter(
+        (n) =>
+          n.userEmail &&
+          currentUser.email &&
+          n.userEmail.toLowerCase() === currentUser.email.toLowerCase()
+      )
+    : notifications.filter((n) => n.forRole === 'citizen' || n.forRole === 'all');
   const unreadCount = citizenNotifs.filter((n) => !n.read).length;
 
   const handleDistrictChange = (val) => {
@@ -277,7 +284,7 @@ export function CitizenPortal() {
   const sidebarItems = [
     { id: 'overview', label: t.overview, icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
     { id: 'submit', label: t.submitTitle, icon: FilePlus2, active: tab === 'submit', onClick: () => setTab('submit') },
-    { id: 'map', label: areaMapLabels.tab, icon: MapIcon, badge: complaints.length, active: tab === 'map', onClick: () => setTab('map') },
+    { id: 'map', label: areaMapLabels.tab, icon: MapIcon, badge: myComplaints.filter((c) => typeof c.lat === 'number' && typeof c.lng === 'number').length, active: tab === 'map', onClick: () => setTab('map') },
     { id: 'history', label: t.history, icon: History, badge: myComplaints.length, active: tab === 'history', onClick: () => setTab('history') },
     { id: 'suggestions', label: t.suggestions, icon: Lightbulb, active: tab === 'suggestions', onClick: () => setTab('suggestions') },
     {
@@ -294,7 +301,7 @@ export function CitizenPortal() {
     { id: 'profile', label: t.profile, icon: User, active: tab === 'profile', onClick: () => setTab('profile') },
   ];
 
-  const mappedComplaints = complaints.filter((c) => typeof c.lat === 'number' && typeof c.lng === 'number');
+  const mappedComplaints = myComplaints.filter((c) => typeof c.lat === 'number' && typeof c.lng === 'number');
   const mapGreenCount = mappedComplaints.filter((c) => getComplaintMapStatus(c) === 'green').length;
   const mapOrangeCount = mappedComplaints.filter((c) => getComplaintMapStatus(c) === 'orange').length;
   const mapRedCount = mappedComplaints.filter((c) => getComplaintMapStatus(c) === 'red').length;

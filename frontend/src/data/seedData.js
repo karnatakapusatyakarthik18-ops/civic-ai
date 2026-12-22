@@ -593,6 +593,7 @@ export const INITIAL_NOTIFICATIONS = [
     time: hoursAgo(6),
     read: false,
     forRole: 'citizen',
+    userEmail: 'karnatakapusatya@gmail.com',
   },
   {
     id: 'ntf-2',
@@ -601,6 +602,7 @@ export const INITIAL_NOTIFICATIONS = [
     time: hoursAgo(5),
     read: false,
     forRole: 'all',
+    userEmail: 'karnatakapusatya@gmail.com',
   },
   {
     id: 'ntf-3',

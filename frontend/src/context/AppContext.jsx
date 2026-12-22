@@ -82,9 +82,17 @@ export function AppProvider({ children }) {
     ]);
   }, [currentUser]);
 
-  const addNotification = useCallback((title, message, forRole = 'all') => {
+  const addNotification = useCallback((title, message, forRole = 'all', userEmail = '') => {
     setNotifications((prev) => [
-      { id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title, message, time: new Date().toISOString(), read: false, forRole },
+      {
+        id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        message,
+        time: new Date().toISOString(),
+        read: false,
+        forRole,
+        userEmail: userEmail ? userEmail.toLowerCase() : '',
+      },
       ...prev,
     ]);
   }, []);
@@ -219,7 +227,8 @@ export function AppProvider({ children }) {
     addNotification(
       `${trackingId} Routed to ${dept.shortName}`,
       `Your complaint "${newComplaint.title}" has been assigned with ${Math.round(aiPackage.ai.confidence * 100)}% AI confidence.`,
-      'citizen'
+      'citizen',
+      newComplaint.citizenEmail
     );
 
     if (newComplaint.isEmergency) {
@@ -264,7 +273,8 @@ export function AppProvider({ children }) {
         addNotification(
           `${c.trackingId}: ${newStatus}`,
           remarks || `Status changed to ${newStatus} by department officer.`,
-          'citizen'
+          'citizen',
+          c.citizenEmail || ''
         );
         return {
           ...c,
@@ -287,7 +297,8 @@ export function AppProvider({ children }) {
         addNotification(
           reopen ? `${c.trackingId} Reopened by Citizen` : `${c.trackingId} Verified by Citizen`,
           `Rating: ${rating}/5. ${comments || 'Thank you for verifying.'}`,
-          'all'
+          'all',
+          c.citizenEmail || ''
         );
         return {
           ...c,
@@ -315,7 +326,7 @@ export function AppProvider({ children }) {
       prev.map((c) => {
         if (c.id !== complaintId) return c;
         addAudit('COMPLAINT_REASSIGNED', c.trackingId, `Reassigned to ${dept.shortName}: ${reason}`);
-        addNotification(`${c.trackingId} Reassigned`, `Now assigned to ${dept.name}. Reason: ${reason}`, 'all');
+        addNotification(`${c.trackingId} Reassigned`, `Now assigned to ${dept.name}. Reason: ${reason}`, 'all', c.citizenEmail || '');
         return {
           ...c,
           assignedDepartmentId: dept.id,
@@ -381,7 +392,8 @@ export function AppProvider({ children }) {
         addNotification(
           `${c.trackingId} Redirected to Higher Authority`,
           `Unresolved within SLA. Reassigned to ${nextOfficer.name} (${nextOfficer.designation}) in ${dept.shortName}.`,
-          'all'
+          'all',
+          c.citizenEmail || ''
         );
 
         return {
@@ -448,7 +460,8 @@ export function AppProvider({ children }) {
         addNotification(
           `${c.trackingId} Escalated to ${nextOfficer.name}`,
           `SLA breached in ${dept.shortName}. Redirected to Level ${nextLevel} (${nextOfficer.designation}).`,
-          'all'
+          'all',
+          c.citizenEmail || ''
         );
 
         return {
