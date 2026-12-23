@@ -98,6 +98,7 @@ export function LoginPage() {
 
   // Admin state
   const [adminRole, setAdminRole] = useState('super_admin'); // 'super_admin' | 'emergency_coordinator'
+  const [adminDeptScope, setAdminDeptScope] = useState('ALL');
   const [adminCreds, setAdminCreds] = useState({ id: '', password: '' });
 
   const handleCitizenLogin = (e) => {
@@ -134,7 +135,7 @@ export function LoginPage() {
 
   const handleAdminLogin = (e) => {
     e.preventDefault();
-    loginAsDemo(adminRole);
+    loginAsDemo(adminRole, adminDeptScope);
     navigate('/intro');
   };
 
@@ -405,6 +406,31 @@ export function LoginPage() {
                     </button>
                   </div>
                 </div>
+                {adminRole === 'super_admin' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {language === 'te' ? 'సూపర్ అడ్మిన్ శాఖ పరిధి' : language === 'hi' ? 'सुपर एडमिन विभाग क्षेत्र' : 'Super Admin Department Scope'}
+                    </label>
+                    <select
+                      value={adminDeptScope}
+                      onChange={(e) => setAdminDeptScope(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-slate-500"
+                    >
+                      <option value="ALL">
+                        {language === 'te'
+                          ? 'రాష్ట్ర సూపర్ అడ్మిన్ (అన్ని 15 శాఖలు)'
+                          : language === 'hi'
+                            ? 'राज्य सुपर एडमिन (सभी 15 विभाग)'
+                            : 'State Super Admin (All 15 Departments)'}
+                      </option>
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.number}. {getDeptShortName(language, d.code, d.shortName)} Super Admin
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">{L.adminId}</label>

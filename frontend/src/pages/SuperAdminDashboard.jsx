@@ -33,6 +33,7 @@ export function SuperAdminDashboard() {
   const {
     t,
     language,
+    currentUser,
     departments,
     complaints,
     auditLogs,
@@ -44,45 +45,54 @@ export function SuperAdminDashboard() {
     showToast,
   } = useApp();
 
+  const adminScope = currentUser?.adminScope || 'ALL';
+  const scopedDept = adminScope !== 'ALL' ? departments.find((d) => d.id === adminScope) : null;
+  const scopedDepartments = scopedDept ? [scopedDept] : departments;
+  const scopedComplaints = scopedDept
+    ? complaints.filter(
+        (c) => c.assignedDepartmentId === scopedDept.id || (c.secondaryDepartmentIds || []).includes(scopedDept.id)
+      )
+    : complaints;
+
   const [tab, setTab] = useState('overview');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
-  const [newCatDept, setNewCatDept] = useState('maud');
+  const [newCatDept, setNewCatDept] = useState(scopedDept ? scopedDept.id : 'maud');
   const [newCatName, setNewCatName] = useState('');
 
   const deptDistribution = useMemo(() => {
-    return departments
+    return scopedDepartments
       .map((d) => ({
         name: d.shortName,
-        total: complaints.filter((c) => c.assignedDepartmentId === d.id).length,
-        resolved: complaints.filter((c) => c.assignedDepartmentId === d.id && ['Resolved', 'Closed'].includes(c.status)).length,
+        total: scopedComplaints.filter((c) => c.assignedDepartmentId === d.id).length,
+        resolved: scopedComplaints.filter((c) => c.assignedDepartmentId === d.id && ['Resolved', 'Closed'].includes(c.status)).length,
       }))
-      .filter((d) => d.total > 0 || ['MA&UD', 'Revenue', 'Energy', 'Health'].includes(d.name));
-  }, [departments, complaints]);
+      .filter((d) => scopedDept || d.total > 0 || ['MA&UD', 'Revenue', 'Energy', 'Health'].includes(d.name));
+  }, [scopedDepartments, scopedComplaints, scopedDept]);
 
   const statusBreakdown = useMemo(() => {
     const groups = [
-      { name: 'Assigned/New', value: complaints.filter((c) => ['Submitted', 'Assigned', 'Accepted'].includes(c.status)).length },
-      { name: 'In Progress', value: complaints.filter((c) => c.status === 'In Progress').length },
-      { name: 'Resolved', value: complaints.filter((c) => ['Resolved', 'Closed', 'Pending Verification'].includes(c.status)).length },
-      { name: 'Escalated', value: complaints.filter((c) => c.status === 'Escalated').length },
-      { name: 'Reopened', value: complaints.filter((c) => c.status === 'Reopened').length },
+      { name: 'Assigned/New', value: scopedComplaints.filter((c) => ['Submitted', 'Assigned', 'Accepted'].includes(c.status)).length },
+      { name: 'In Progress', value: scopedComplaints.filter((c) => c.status === 'In Progress').length },
+      { name: 'Resolved', value: scopedComplaints.filter((c) => ['Resolved', 'Closed', 'Pending Verification'].includes(c.status)).length },
+      { name: 'Escalated', value: scopedComplaints.filter((c) => c.status === 'Escalated').length },
+      { name: 'Reopened', value: scopedComplaints.filter((c) => c.status === 'Reopened').length },
     ];
     return groups.filter((g) => g.value > 0);
-  }, [complaints]);
+  }, [scopedComplaints]);
 
-  const overdueCount = complaints.filter(
+  const overdueCount = scopedComplaints.filter(
     (c) => !['Resolved', 'Closed'].includes(c.status) && new Date(c.slaDeadline).getTime() < Date.now()
   ).length;
-  const resolvedCount = complaints.filter((c) => ['Resolved', 'Closed'].includes(c.status)).length;
-  const emergencyCount = complaints.filter((c) => c.isEmergency).length;
+  const resolvedCount = scopedComplaints.filter((c) => ['Resolved', 'Closed'].includes(c.status)).length;
+  const emergencyCount = scopedComplaints.filter((c) => c.isEmergency).length;
 
   const filteredComplaints = priorityFilter === 'ALL'
-    ? complaints
-    : complaints.filter((c) => c.priority === priorityFilter);
+    ? scopedComplaints
+    : scopedComplaints.filter((c) => c.priority === priorityFilter);
 
   const exportCsv = () => {
     const headers = ['TrackingID', 'Department', 'Category', 'Priority', 'Status', 'District', 'AI_Confidence', 'SubmittedAt'];
-    const rows = complaints.map((c) => [
+    const rows = scopedComplaints.map((c) => [
       c.trackingId,
       departments.find((d) => d.id === c.assignedDepartmentId)?.shortName || c.assignedDepartmentId,
       c.category,
@@ -104,8 +114,8 @@ export function SuperAdminDashboard() {
   };
 
   const sidebarItems = [
-    { id: 'overview', label: 'Statewide Overview', icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
-    { id: 'complaints', label: 'All Complaints & Reassign', icon: ClipboardList, badge: complaints.length, active: tab === 'complaints', onClick: () => setTab('complaints') },
+    { id: 'overview', label: scopedDept ? `${scopedDept.shortName} Overview` : 'Statewide Overview', icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
+    { id: 'complaints', label: 'Complaints & Reassign', icon: ClipboardList, badge: scopedComplaints.length, active: tab === 'complaints', onClick: () => setTab('complaints') },
     { id: 'config', label: 'Categories & SLA Rules', icon: Settings, active: tab === 'config', onClick: () => setTab('config') },
     { id: 'officers', label: 'Officers Directory', icon: Users, active: tab === 'officers', onClick: () => setTab('officers') },
     { id: 'audit', label: 'Audit Logs', icon: FileText, badge: auditLogs.length, active: tab === 'audit', onClick: () => setTab('audit') },
@@ -113,15 +123,19 @@ export function SuperAdminDashboard() {
 
   return (
     <AppShell
-      sidebarTitle="Super Admin"
-      sidebarSubtitle="Central Governance Console"
+      sidebarTitle={scopedDept ? `${scopedDept.shortName} Super Admin` : 'State Super Admin'}
+      sidebarSubtitle={scopedDept ? `Department #${scopedDept.number} Scope` : 'All 15 Departments'}
       sidebarItems={sidebarItems}
     >
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#0B1F3A]">{t.navAdmin}</h1>
-            <p className="text-sm text-slate-600">{t.subtitle}</p>
+            <h1 className="text-2xl font-bold text-[#0B1F3A]">
+              {scopedDept ? `${getDeptShortName(language, scopedDept.code, scopedDept.shortName)} — ${t.navAdmin}` : t.navAdmin}
+            </h1>
+            <p className="text-sm text-slate-600">
+              {scopedDept ? scopedDept.name : t.subtitle}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -147,8 +161,8 @@ export function SuperAdminDashboard() {
 
         {/* Summary KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <Kpi label="Total Complaints" value={complaints.length} />
-          <Kpi label="Departments Active" value={departments.length} />
+          <Kpi label="Total Complaints" value={scopedComplaints.length} />
+          <Kpi label={scopedDept ? 'Department Scope' : 'Departments Active'} value={scopedDept ? `#${scopedDept.number}` : departments.length} />
           <Kpi label="Resolved" value={resolvedCount} accent="text-emerald-700" />
           <Kpi label="Overdue SLA" value={overdueCount} accent="text-red-700" />
           <Kpi label="Emergency Flags" value={emergencyCount} accent="text-orange-700" />
@@ -254,7 +268,7 @@ export function SuperAdminDashboard() {
             <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 space-y-3">
               <h2 className="font-bold text-sm text-[#0B1F3A]">Configure Default SLA Deadlines (Hours)</h2>
               <div className="grid sm:grid-cols-2 gap-2.5">
-                {departments.map((d) => (
+                {scopedDepartments.map((d) => (
                   <div key={d.id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 text-xs">
                     <span className="font-semibold text-slate-800 truncate">{d.number}. {d.shortName}</span>
                     <input
@@ -305,7 +319,7 @@ export function SuperAdminDashboard() {
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <h2 className="font-bold text-sm text-[#0B1F3A] mb-3">Department Officers & Supervisors (Demo Roster)</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {departments.flatMap((d) =>
+              {scopedDepartments.flatMap((d) =>
                 d.officers.map((off) => (
                   <div key={off.id} className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 text-xs">
                     <div className="font-bold text-[#0B1F3A]">{off.name}</div>

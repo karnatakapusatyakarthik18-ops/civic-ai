@@ -110,6 +110,16 @@ export function AppProvider({ children }) {
         designation: off.designation,
       });
       showToast(`Signed in as ${dept.shortName} Officer`);
+    } else if (role === 'super_admin') {
+      const dept = departmentId && departmentId !== 'ALL' ? departments.find((d) => d.id === departmentId) : null;
+      const adminUser = {
+        ...DEMO_USERS.super_admin,
+        name: dept ? `${dept.shortName} Super Admin` : DEMO_USERS.super_admin.name,
+        designation: dept ? `${dept.name} Head (Demo)` : DEMO_USERS.super_admin.designation,
+        adminScope: dept ? dept.id : 'ALL',
+      };
+      setCurrentUser(adminUser);
+      showToast(dept ? `Signed in as ${dept.shortName} Super Admin` : 'Signed in as State Super Admin (All 15 Depts)');
     } else {
       const user = DEMO_USERS[role] || DEMO_USERS.citizen;
       setCurrentUser(user);
