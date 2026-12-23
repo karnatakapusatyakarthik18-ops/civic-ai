@@ -98,7 +98,7 @@ export function LoginPage() {
 
   // Admin state
   const [adminRole, setAdminRole] = useState('super_admin'); // 'super_admin' | 'emergency_coordinator'
-  const [adminDeptScope, setAdminDeptScope] = useState('ALL');
+  const [adminDeptScope, setAdminDeptScope] = useState('maud');
   const [adminCreds, setAdminCreds] = useState({ id: '', password: '' });
 
   const handleCitizenLogin = (e) => {
@@ -416,6 +416,11 @@ export function LoginPage() {
                       onChange={(e) => setAdminDeptScope(e.target.value)}
                       className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-slate-500"
                     >
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.number}. {getDeptShortName(language, d.code, d.shortName)} Super Admin
+                        </option>
+                      ))}
                       <option value="ALL">
                         {language === 'te'
                           ? 'రాష్ట్ర సూపర్ అడ్మిన్ (అన్ని 15 శాఖలు)'
@@ -423,11 +428,6 @@ export function LoginPage() {
                             ? 'राज्य सुपर एडमिन (सभी 15 विभाग)'
                             : 'State Super Admin (All 15 Departments)'}
                       </option>
-                      {departments.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.number}. {getDeptShortName(language, d.code, d.shortName)} Super Admin
-                        </option>
-                      ))}
                     </select>
                   </div>
                 )}

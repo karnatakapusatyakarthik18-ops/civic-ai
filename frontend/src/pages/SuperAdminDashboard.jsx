@@ -54,6 +54,17 @@ export function SuperAdminDashboard() {
       )
     : complaints;
 
+  const scopedTrackingIds = useMemo(() => new Set(scopedComplaints.map((c) => c.trackingId)), [scopedComplaints]);
+  const scopedAuditLogs = useMemo(() => {
+    if (!scopedDept) return auditLogs;
+    return auditLogs.filter(
+      (log) =>
+        scopedTrackingIds.has(log.entity) ||
+        log.entity === scopedDept.id ||
+        (log.details || '').toLowerCase().includes(scopedDept.shortName.toLowerCase())
+    );
+  }, [auditLogs, scopedDept, scopedTrackingIds]);
+
   const [tab, setTab] = useState('overview');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [newCatDept, setNewCatDept] = useState(scopedDept ? scopedDept.id : 'maud');
@@ -118,7 +129,7 @@ export function SuperAdminDashboard() {
     { id: 'complaints', label: 'Complaints & Reassign', icon: ClipboardList, badge: scopedComplaints.length, active: tab === 'complaints', onClick: () => setTab('complaints') },
     { id: 'config', label: 'Categories & SLA Rules', icon: Settings, active: tab === 'config', onClick: () => setTab('config') },
     { id: 'officers', label: 'Officers Directory', icon: Users, active: tab === 'officers', onClick: () => setTab('officers') },
-    { id: 'audit', label: 'Audit Logs', icon: FileText, badge: auditLogs.length, active: tab === 'audit', onClick: () => setTab('audit') },
+    { id: 'audit', label: 'Audit Logs', icon: FileText, badge: scopedAuditLogs.length, active: tab === 'audit', onClick: () => setTab('audit') },
   ];
 
   return (
@@ -338,18 +349,22 @@ export function SuperAdminDashboard() {
               <h2 className="font-bold text-sm text-[#0B1F3A]">Immutable Governance Audit Logs</h2>
             </div>
             <div className="divide-y divide-slate-100 text-xs">
-              {auditLogs.map((log) => (
-                <div key={log.id} className="p-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-mono font-bold text-blue-700 mr-2">{log.action}</span>
-                    <span className="font-semibold text-slate-900 mr-2">{log.entity}</span>
-                    <span className="text-slate-600">{log.details}</span>
+              {scopedAuditLogs.length === 0 ? (
+                <div className="p-8 text-center text-slate-500">No audit logs recorded for this department yet.</div>
+              ) : (
+                scopedAuditLogs.map((log) => (
+                  <div key={log.id} className="p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-blue-700 mr-2">{log.action}</span>
+                      <span className="font-semibold text-slate-900 mr-2">{log.entity}</span>
+                      <span className="text-slate-600">{log.details}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {log.actor} · {new Date(log.time).toLocaleString()}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-slate-400">
-                    {log.actor} · {new Date(log.time).toLocaleString()}
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         )}
