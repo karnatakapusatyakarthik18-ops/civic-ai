@@ -8,6 +8,11 @@ import {
   RefreshCw,
   FileText,
   Users,
+  CheckCircle2,
+  X,
+  RotateCcw,
+  Eye,
+  MapPin,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -38,6 +43,7 @@ export function SuperAdminDashboard() {
     complaints,
     auditLogs,
     reassignComplaint,
+    updateComplaintStatus,
     updateDepartmentSla,
     addDepartmentCategory,
     runEscalationSweep,
@@ -69,6 +75,13 @@ export function SuperAdminDashboard() {
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [newCatDept, setNewCatDept] = useState(scopedDept ? scopedDept.id : 'maud');
   const [newCatName, setNewCatName] = useState('');
+  const [inspectTarget, setInspectTarget] = useState(null);
+  const [adminRemarks, setAdminRemarks] = useState('');
+
+  const pendingAdminVerification = useMemo(
+    () => scopedComplaints.filter((c) => c.status === 'Pending Admin Verification'),
+    [scopedComplaints]
+  );
 
   const deptDistribution = useMemo(() => {
     return scopedDepartments
@@ -126,11 +139,14 @@ export function SuperAdminDashboard() {
 
   const sidebarItems = [
     { id: 'overview', label: scopedDept ? `${scopedDept.shortName} Overview` : 'Statewide Overview', icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
+    { id: 'verify', label: 'Pending Verification', icon: CheckCircle2, badge: pendingAdminVerification.length, active: tab === 'verify', onClick: () => setTab('verify') },
     { id: 'complaints', label: 'Complaints & Reassign', icon: ClipboardList, badge: scopedComplaints.length, active: tab === 'complaints', onClick: () => setTab('complaints') },
     { id: 'config', label: 'Categories & SLA Rules', icon: Settings, active: tab === 'config', onClick: () => setTab('config') },
     { id: 'officers', label: 'Officers Directory', icon: Users, active: tab === 'officers', onClick: () => setTab('officers') },
     { id: 'audit', label: 'Audit Logs', icon: FileText, badge: scopedAuditLogs.length, active: tab === 'audit', onClick: () => setTab('audit') },
   ];
+
+  const activeInspect = inspectTarget ? complaints.find((c) => c.id === inspectTarget.id) || inspectTarget : null;
 
   return (
     <AppShell
@@ -214,6 +230,58 @@ export function SuperAdminDashboard() {
           </div>
         )}
 
+        {tab === 'verify' && (
+          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <div>
+              <h2 className="font-bold text-base text-[#0B1F3A]">Officer Resolutions Pending Super Admin Verification</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Inspect all complaint details, before &amp; after photos, and officer remarks before approving resolution for the citizen.
+              </p>
+            </div>
+            {pendingAdminVerification.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+                No complaints are currently awaiting Super Admin verification{scopedDept ? ` in ${scopedDept.shortName}` : ''}.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {pendingAdminVerification.map((c) => {
+                  const officer = getOfficerById(departments, c.assignedDepartmentId, c.assignedOfficerId);
+                  return (
+                    <div key={c.id} className="p-4 rounded-xl border border-purple-200 bg-purple-50/60 flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1 max-w-xl">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-purple-800">{c.trackingId}</span>
+                          <StatusBadge status={c.status} />
+                          <PriorityBadge priority={c.priority} />
+                        </div>
+                        <div className="font-bold text-sm text-[#0B1F3A]">{c.title}</div>
+                        <div className="text-xs text-slate-600">
+                          {c.locationText} · Officer: <strong>{officer?.name || 'Officer'}</strong>
+                        </div>
+                        {c.resolutionRemarks && (
+                          <div className="text-xs text-purple-900 bg-white/80 rounded px-2.5 py-1 border border-purple-200">
+                            <strong>Officer Remarks:</strong> {c.resolutionRemarks}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInspectTarget(c);
+                          setAdminRemarks('');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Inspect &amp; Verify
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {tab === 'complaints' && (
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
@@ -254,7 +322,7 @@ export function SuperAdminDashboard() {
                         <td className="py-3 px-4"><PriorityBadge priority={c.priority} /></td>
                         <td className="py-3 px-4"><StatusBadge status={c.status} /></td>
                         <td className="py-3 px-4"><SlaPill deadline={c.slaDeadline} status={c.status} /></td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 flex items-center gap-2">
                           <select
                             value={c.assignedDepartmentId}
                             onChange={(e) => reassignComplaint(c.id, e.target.value)}
@@ -264,6 +332,16 @@ export function SuperAdminDashboard() {
                               <option key={d.id} value={d.id}>{getDeptShortName(language, d.code, d.shortName)}</option>
                             ))}
                           </select>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectTarget(c);
+                              setAdminRemarks('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0B1F3A] hover:bg-[#122E54] text-white text-xs font-semibold cursor-pointer shrink-0"
+                          >
+                            <Eye className="w-3 h-3" /> Details
+                          </button>
                         </td>
                       </tr>
                     );
@@ -369,7 +447,156 @@ export function SuperAdminDashboard() {
           </div>
         )}
       </div>
+      {/* Super Admin Full Complaint Inspection & Verification Modal */}
+      {activeInspect && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="font-mono text-xs font-bold text-blue-700">{activeInspect.trackingId}</span>
+                  <StatusBadge status={activeInspect.status} />
+                  <PriorityBadge priority={activeInspect.priority} />
+                  <EscalationBadge level={activeInspect.escalationLevel} />
+                </div>
+                <h2 className="text-lg font-bold text-[#0B1F3A]">{activeInspect.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Full Details Grid */}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <DetailTile label="Citizen" value={`${activeInspect.citizenName || 'Citizen'} (${activeInspect.citizenEmail || 'N/A'})`} />
+              <DetailTile label="Department" value={getDeptShortName(language, activeInspect.assignedDepartmentId)} />
+              <DetailTile label="Category" value={`${activeInspect.category} · ${activeInspect.subcategory || ''}`} />
+              <DetailTile label="Officer" value={getOfficerById(departments, activeInspect.assignedDepartmentId, activeInspect.assignedOfficerId)?.name || 'Unassigned'} />
+              <DetailTile label="AI Confidence" value={`${Math.round((activeInspect.aiConfidence || 0) * 100)}%`} />
+              <DetailTile label="Jurisdiction" value={`${activeInspect.district} (${activeInspect.jurisdiction})`} />
+            </div>
+
+            <div className="space-y-1.5 text-xs bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+              <div className="font-bold text-slate-700">Complaint Description</div>
+              <p className="text-slate-700 leading-relaxed">{activeInspect.description}</p>
+              <div className="text-slate-500 flex items-center gap-1 pt-1">
+                <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                {activeInspect.locationText}
+                {typeof activeInspect.lat === 'number' && typeof activeInspect.lng === 'number'
+                  ? ` (${activeInspect.lat}, ${activeInspect.lng})`
+                  : ''}
+              </div>
+            </div>
+
+            {/* Before vs After Evidence Side-by-Side */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
+                <div className="text-xs font-bold text-slate-700">Before — Citizen Evidence</div>
+                {activeInspect.citizenEvidence?.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {activeInspect.citizenEvidence.map((src, i) => (
+                      <img key={i} src={src} alt="Citizen evidence" className="w-full h-40 object-cover rounded-lg border border-slate-200" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-slate-400 py-8 text-center">No citizen photos attached.</div>
+                )}
+              </div>
+              <div className="border border-emerald-200 rounded-xl p-3 bg-emerald-50/50 space-y-2">
+                <div className="text-xs font-bold text-emerald-800">After — Officer Completion Photo</div>
+                {activeInspect.completionPhotos?.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {activeInspect.completionPhotos.map((src, i) => (
+                      <img key={i} src={src} alt="Officer completion proof" className="w-full h-40 object-cover rounded-lg border border-emerald-300" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-emerald-700/70 py-8 text-center">No completion photo uploaded yet.</div>
+                )}
+              </div>
+            </div>
+
+            {activeInspect.resolutionRemarks && (
+              <div className="bg-purple-50 border border-purple-200 rounded-xl p-3.5 text-xs text-purple-950">
+                <strong>Officer Resolution Remarks:</strong> {activeInspect.resolutionRemarks}
+              </div>
+            )}
+
+            {/* Status & Escalation Timeline */}
+            <div className="border-t border-slate-100 pt-3">
+              <div className="text-xs font-bold text-slate-700 mb-2">Full Status &amp; Escalation Timeline</div>
+              <ul className="space-y-1.5 text-xs text-slate-600 max-h-40 overflow-y-auto">
+                {activeInspect.history.map((h, i) => (
+                  <li key={i} className="flex justify-between gap-2">
+                    <span><strong className="text-slate-900">{h.status}:</strong> {h.remarks} <em className="text-slate-400">({h.actor})</em></span>
+                    <span className="text-[11px] text-slate-400 shrink-0">{new Date(h.time).toLocaleDateString()}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Super Admin Verification Decision */}
+            <div className="bg-slate-900 text-white rounded-xl p-4 space-y-3">
+              <div className="text-xs font-bold flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Super Admin Verification Decision
+              </div>
+              <textarea
+                rows={2}
+                value={adminRemarks}
+                onChange={(e) => setAdminRemarks(e.target.value)}
+                placeholder="Enter Super Admin verification notes or reason if returning to officer..."
+                className="w-full rounded-lg px-3 py-2 text-xs text-slate-900 bg-white"
+              />
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateComplaintStatus(
+                      activeInspect.id,
+                      'In Progress',
+                      `Returned by Super Admin: ${adminRemarks.trim() || 'Completion proof/work needs rework.'}`
+                    );
+                    setInspectTarget(null);
+                    setAdminRemarks('');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Reject &amp; Return to Officer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateComplaintStatus(
+                      activeInspect.id,
+                      'Pending Verification',
+                      `Verified by Department Super Admin: ${adminRemarks.trim() || 'All details and photos approved. Sent to citizen for final verification.'}`
+                    );
+                    setInspectTarget(null);
+                    setAdminRemarks('');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Send to Citizen
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
+  );
+}
+
+function DetailTile({ label, value }) {
+  return (
+    <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200">
+      <div className="text-[10px] font-bold uppercase text-slate-400">{label}</div>
+      <div className="font-semibold text-slate-900 mt-0.5 truncate" title={String(value)}>{value}</div>
+    </div>
   );
 }
 

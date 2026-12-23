@@ -54,7 +54,7 @@ class ComplaintCreateRequest(ClassifyRequest):
 class StatusUpdateRequest(BaseModel):
     status: str = Field(
         ...,
-        pattern="^(Submitted|Assigned|Accepted|In Progress|Pending Verification|Resolved|Reopened|Escalated|Closed)$",
+        pattern="^(Submitted|Assigned|Accepted|In Progress|Pending Admin Verification|Pending Verification|Resolved|Reopened|Escalated|Closed)$",
     )
     remarks: str = Field(default="", max_length=1000)
     actor: str = Field(default="officer", max_length=120)

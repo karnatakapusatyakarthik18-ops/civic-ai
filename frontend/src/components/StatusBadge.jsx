@@ -7,6 +7,7 @@ const STATUS_STYLES = {
   Assigned: 'bg-blue-50 text-blue-700 border-blue-200',
   Accepted: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   'In Progress': 'bg-amber-50 text-amber-800 border-amber-200',
+  'Pending Admin Verification': 'bg-purple-50 text-purple-800 border-purple-200',
   'Pending Verification': 'bg-cyan-50 text-cyan-800 border-cyan-200',
   Resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   Closed: 'bg-emerald-50 text-emerald-700 border-emerald-200',

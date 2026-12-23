@@ -158,7 +158,12 @@ export function DepartmentDashboard() {
     const forensicNote = completionReport
       ? ` [Image Check: ${completionReport.score}% ${completionReport.label}]`
       : '';
-    updateComplaintStatus(complaint.id, 'Pending Verification', `${remarks.trim()}${forensicNote}`, completionPhoto);
+    updateComplaintStatus(
+      complaint.id,
+      'Pending Admin Verification',
+      `${remarks.trim()}${forensicNote} (Sent to Department Super Admin for verification)`,
+      completionPhoto
+    );
     setSelected(null);
     setRemarks('');
     setCompletionPhoto(null);
@@ -275,7 +280,7 @@ export function DepartmentDashboard() {
               </div>
               <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
                 <option value="ALL">All Statuses</option>
-                {['Assigned', 'Accepted', 'In Progress', 'Pending Verification', 'Resolved', 'Escalated', 'Reopened'].map((s) => (
+                {['Assigned', 'Accepted', 'In Progress', 'Pending Admin Verification', 'Pending Verification', 'Resolved', 'Escalated', 'Reopened'].map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
               </select>
@@ -481,7 +486,7 @@ export function DepartmentDashboard() {
             {/* Mandatory Completion Evidence Upload & Resolve */}
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
               <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" /> Submit Resolution for Citizen Verification
+                <CheckCircle2 className="w-4 h-4" /> Submit Resolution to Department Super Admin
               </div>
               <textarea
                 rows={2}
@@ -543,7 +548,7 @@ export function DepartmentDashboard() {
                 onClick={() => handleResolve(activeSelected)}
                 className="w-full py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
               >
-                Upload Evidence & Submit Resolution
+                Upload Evidence &amp; Send to Super Admin
               </button>
             </div>
 
